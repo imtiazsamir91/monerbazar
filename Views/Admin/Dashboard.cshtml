@@ -1,0 +1,811 @@
+﻿@model ARATDAR.Models.AdminDashboardViewModel
+@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "Dashboard";
+    string lang = Context.Session.GetString("Lang") ?? "BN";
+    string roleCode = Model.Credential.RoleCode;
+    bool isSuperAdmin = roleCode == "ADMIN";
+    string displayName = !string.IsNullOrWhiteSpace(Model.Credential.NameBn) ? Model.Credential.NameBn! : Model.Credential.NameEn;
+}
+
+<style>
+    .adm-layout {
+        display: flex;
+        min-height: calc(100vh - 76px);
+        font-family: 'Hind Siliguri', sans-serif;
+        color: var(--text-main);
+        position: relative;
+    }
+
+    .adm-sidebar {
+        width: 255px;
+        flex-shrink: 0;
+        padding: 20px 16px;
+        border-right: 1px solid var(--nav-border);
+        background-color: var(--nav-bg);
+        backdrop-filter: blur(16px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.25s ease;
+        z-index: 1020;
+    }
+
+    .adm-role-label {
+        font-size: 12.5px;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+        font-weight: 600;
+    }
+
+    .adm-role-select {
+        width: 100%;
+        background-color: var(--surface-well);
+        color: var(--text-main);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--well-shadow);
+        border-radius: 12px;
+        padding: 9px 12px;
+        font-size: 14px;
+        font-weight: 600;
+        outline: none;
+        margin-bottom: 16px;
+    }
+
+    .adm-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .adm-menu-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 11px;
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 14.5px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+    }
+
+        .adm-menu-item:hover {
+            color: var(--text-main);
+            background-color: var(--surface-well);
+            text-decoration: none;
+        }
+
+        .adm-menu-item.active {
+            background-color: var(--accent-soft);
+            color: var(--accent-solid);
+            font-weight: 700;
+            border: 1px solid rgba(88, 207, 152, 0.22);
+        }
+
+    .adm-cap-note {
+        margin-top: 20px;
+        padding-top: 14px;
+        border-top: 1px solid var(--nav-border);
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: var(--text-muted);
+    }
+
+    .adm-content {
+        flex: 1;
+        min-width: 0;
+        padding: 24px 28px 40px;
+    }
+
+    .adm-topbar {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 16px;
+        margin-bottom: 20px;
+    }
+
+    .adm-page-title {
+        font-size: 26px;
+        font-weight: 700;
+        margin: 0;
+        color: var(--text-main);
+    }
+
+    .adm-date-filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 12px;
+    }
+
+    .adm-date-box label {
+        display: block;
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+    }
+
+    .adm-date-input {
+        background-color: var(--surface-well);
+        color: var(--text-main);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--well-shadow);
+        border-radius: 11px;
+        padding: 7px 12px;
+        font-size: 13.5px;
+        outline: none;
+    }
+
+    .adm-panel {
+        background-color: var(--nav-bg);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--nav-shadow), var(--nav-inner-glow);
+        border-radius: 16px;
+        padding: 18px 20px;
+    }
+
+    .adm-well-input {
+        background-color: var(--surface-well);
+        color: var(--text-main);
+        border: 1px solid var(--nav-border);
+        border-radius: 10px;
+        padding: 7px 11px;
+        font-size: 13.5px;
+    }
+
+    .kpi-title {
+        font-size: 13px;
+        color: var(--text-muted);
+        margin-bottom: 6px;
+    }
+
+    .kpi-value {
+        font-size: 28px;
+        font-weight: 700;
+        color: var(--text-main);
+        line-height: 1.15;
+    }
+
+    .chart-box {
+        display: flex;
+        gap: 10px;
+        height: 195px;
+        padding-top: 12px;
+    }
+
+    .chart-bars-wrap {
+        flex: 1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-start;
+        gap: 10px;
+        border-bottom: 1px solid var(--nav-border);
+        padding: 0 6px 4px;
+        overflow-x: auto;
+    }
+
+    .chart-col {
+        min-width: 24px;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .chart-bar {
+        width: 18px;
+        background: var(--accent-cream-mint);
+        border-radius: 5px 5px 2px 2px;
+        min-height: 2px;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+        .chart-bar:hover {
+            opacity: 0.88;
+            transform: scaleY(1.03);
+        }
+
+    .chart-x-lbl {
+        font-size: 10.5px;
+        color: var(--text-muted);
+    }
+
+    .hbar-row {
+        display: grid;
+        grid-template-columns: 135px 1fr 48px;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 13px;
+        font-size: 13.5px;
+    }
+
+        .hbar-row:last-child {
+            margin-bottom: 0;
+        }
+
+    .hbar-label {
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hbar-track {
+        height: 11px;
+        background-color: var(--surface-well);
+        border-radius: 999px;
+        overflow: hidden;
+    }
+
+    .hbar-fill {
+        height: 100%;
+        background: var(--accent-cream-mint);
+        border-radius: 999px;
+    }
+
+    .hbar-val {
+        text-align: right;
+        color: var(--text-main);
+        font-weight: 600;
+        font-size: 13px;
+    }
+
+    .adm-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+        .adm-table th {
+            text-align: left;
+            font-size: 11.5px;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--nav-border);
+        }
+
+        .adm-table td {
+            padding: 12px 8px;
+            border-bottom: 1px solid var(--nav-border);
+            color: var(--text-main);
+        }
+
+        .adm-table tr:last-child td {
+            border-bottom: none;
+        }
+
+    .verified-tick {
+        color: #38bdf8;
+        font-size: 13px;
+        margin-left: 5px;
+    }
+
+    .cred-strip {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background-color: var(--surface-well);
+        border: 1px solid var(--nav-border);
+        border-radius: 14px;
+        padding: 12px 16px;
+        margin-bottom: 18px;
+        font-size: 13px;
+    }
+
+    .cred-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--text-muted);
+    }
+
+        .cred-chip strong {
+            color: var(--text-main);
+        }
+
+    .mobile-drawer-btn {
+        display: none;
+        background-color: var(--surface-well);
+        color: var(--text-main);
+        border: 1px solid var(--nav-border);
+        border-radius: 10px;
+        padding: 7px 12px;
+        font-size: 13.5px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    @@media (max-width: 991.98px) {
+        .mobile-drawer-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .adm-sidebar {
+            position: fixed;
+            top: 72px;
+            bottom: 0;
+            left: 0;
+            transform: translateX(-100%);
+        }
+
+            .adm-sidebar.open {
+                transform: translateX(0);
+            }
+
+        .adm-content {
+            padding: 18px 16px 32px;
+        }
+    }
+</style>
+
+<div class="adm-layout">
+    <aside class="adm-sidebar" id="admSidebar">
+        <div>
+            <form method="get" asp-action="Dashboard">
+                <div class="adm-role-label">Role</div>
+                <select name="previewRole" class="adm-role-select" onchange="this.form.submit()">
+                    <option value="ADMIN" selected="@(Model.SelectedPreviewRole == "ADMIN")">Admin</option>
+                    <option value="STAFF" selected="@(Model.SelectedPreviewRole == "STAFF")">Staff</option>
+                    <option value="BUYER" selected="@(Model.SelectedPreviewRole == "BUYER")">Buyer</option>
+                </select>
+            </form>
+
+            <nav class="adm-menu">
+                <a asp-controller="Admin" asp-action="Dashboard" class="adm-menu-item active">
+                    <span>Dashboard</span>
+                </a>
+                <a asp-controller="Admin" asp-action="Orders" class="adm-menu-item">
+                    <span>Orders</span>
+                </a>
+                <a asp-controller="Admin" asp-action="Categories" class="adm-menu-item">
+                    <span>Categories &amp; Permissions</span>
+                </a>
+                <a asp-controller="Admin" asp-action="Products" class="adm-menu-item">
+                    <span>Products</span>
+                </a>
+                <a href="#offers-section" class="adm-menu-item">
+                    <span>Offers &amp; coupons</span>
+                </a>
+                @if (isSuperAdmin)
+                {
+                    <a asp-controller="Admin" asp-action="Users" class="adm-menu-item">
+                        <span>Users</span>
+                    </a>
+                }
+                <a href="#area-section" class="adm-menu-item">
+                    <span>Delivery policy</span>
+                </a>
+                <a href="#reports-section" class="adm-menu-item">
+                    <span>Reports &amp; backup</span>
+                </a>
+                <a href="#support-section" class="adm-menu-item">
+                    <span>Support</span>
+                </a>
+            </nav>
+
+            <div class="adm-cap-note">
+                <div class="fw-semibold mb-1" style="color: var(--text-main);">What this role can do:</div>
+                <div>@Model.RoleCapabilityNote</div>
+            </div>
+        </div>
+
+        <div class="pt-3 mt-3" style="border-top: 1px solid var(--nav-border);">
+            <div class="small fw-bold">@displayName</div>
+            <div class="small mb-2" style="color: var(--text-muted);">@(Model.Credential.Email ?? Model.Credential.Phone)</div>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="auth-btn-logout w-100 justify-content-center">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Logout</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="adm-content">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                @TempData["SuccessMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                @TempData["ErrorMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+
+        <div class="adm-topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button type="button" class="mobile-drawer-btn" id="admDrawerBtn">
+                    <i class="fa-solid fa-bars"></i> Menu
+                </button>
+                <h1 class="adm-page-title">Dashboard</h1>
+            </div>
+
+            <form method="get" asp-action="Dashboard" class="adm-date-filters">
+                <input type="hidden" name="previewRole" value="@Model.SelectedPreviewRole" />
+                <div class="adm-date-box">
+                    <label for="fromDate">From</label>
+                    <input type="date" id="fromDate" name="from" value="@(Model.FromDate?.ToString("yyyy-MM-dd"))" class="adm-date-input" />
+                </div>
+                <div class="adm-date-box">
+                    <label for="toDate">To</label>
+                    <input type="date" id="toDate" name="to" value="@(Model.ToDate?.ToString("yyyy-MM-dd"))" class="adm-date-input" />
+                </div>
+                <button type="submit" class="auth-btn-login" style="height:38px; padding:0 14px;">Apply</button>
+            </form>
+        </div>
+
+        <div class="cred-strip">
+            <span class="cred-chip"><i class="fa-solid fa-user-shield" style="color: var(--accent-solid);"></i> Signed in as: <strong>@displayName (@Model.Credential.RoleCode)</strong></span>
+            <span class="cred-chip">ID: <strong>#@Model.Credential.Id</strong></span>
+            <span class="cred-chip">Email: <strong>@(Model.Credential.Email ?? "—")</strong></span>
+            <span class="cred-chip">Phone: <strong>@Model.Credential.Phone</strong></span>
+            <span class="cred-chip">Users: <strong>@Model.TotalUsers</strong> (Admin: @Model.AdminCount, Staff: @Model.StaffCount, Buyer: @Model.BuyerCount)</span>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="row g-3 mt-1 mb-4">
+            <div class="col-md-4">
+                <div class="adm-panel">
+                    <div class="kpi-title">Total orders</div>
+                    <div class="kpi-value">@Model.TotalOrders</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="adm-panel">
+                    <div class="kpi-title">Revenue</div>
+                    <div class="kpi-value">&#2547;@Model.Revenue.ToString("N0")</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="adm-panel">
+                    <div class="kpi-title">Customers</div>
+                    <div class="kpi-value">@Model.CustomersCount</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports & Daily Charts -->
+        <div class="row g-3 mb-4" id="reports-section">
+            <div class="col-lg-6">
+                <div class="adm-panel h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0">Sales per day (&#2547;)</h6>
+                        @if (isSuperAdmin)
+                        {
+                            <a asp-action="ExportReportCsv" class="btn btn-sm btn-outline-success">CSV Backup</a>
+                        }
+                    </div>
+                    @if (Model.SalesPerDay.Count > 0)
+                    {
+                        <div class="chart-box">
+                            <div class="chart-bars-wrap">
+                                @foreach (var pt in Model.SalesPerDay)
+                                {
+                                    <div class="chart-col" title="Day @pt.DayLabel: &#2547;@pt.Value.ToString("N0")">
+                                        <div class="chart-bar" style="height: @pt.HeightPercent%;"></div>
+                                        <span class="chart-x-lbl">@pt.DayLabel</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="py-5 text-center small" style="color: var(--text-muted);">No sales records in database yet.</div>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="adm-panel h-100">
+                    <h6 class="fw-bold mb-2">Orders per day</h6>
+                    @if (Model.OrdersPerDay.Count > 0)
+                    {
+                        <div class="chart-box">
+                            <div class="chart-bars-wrap">
+                                @foreach (var pt in Model.OrdersPerDay)
+                                {
+                                    <div class="chart-col" title="Day @pt.DayLabel: @pt.Value orders">
+                                        <div class="chart-bar" style="height: @pt.HeightPercent%;"></div>
+                                        <span class="chart-x-lbl">@pt.DayLabel</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="py-5 text-center small" style="color: var(--text-muted);">No order records in database yet.</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Delivery Policy (Orders by Area) & Products Analytics -->
+        <div class="row g-3 mb-4" id="area-section">
+            <div class="col-lg-6">
+                <div class="adm-panel h-100">
+                    <h6 class="fw-bold mb-1">Orders by area / Delivery policy</h6>
+                    <div class="small mb-3" style="color: var(--text-muted);">Use area demand to set delivery charges</div>
+                    @if (Model.OrdersByArea.Count > 0)
+                    {
+                        @foreach (var row in Model.OrdersByArea)
+                        {
+                            <div class="hbar-row">
+                                <div class="hbar-label">@row.Label</div>
+                                <div class="hbar-track">
+                                    <div class="hbar-fill" style="width: @row.WidthPercent%;"></div>
+                                </div>
+                                <div class="hbar-val">@row.Count</div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="py-4 text-center small" style="color: var(--text-muted);">No areas found in SAMIR.AREAS.</div>
+                    }
+                </div>
+            </div>
+
+            <div class="col-lg-6" id="products-section">
+                <div class="adm-panel h-100">
+                    <h6 class="fw-bold mb-3">Most clicked</h6>
+                    @if (Model.MostClicked.Count > 0)
+                    {
+                        @foreach (var row in Model.MostClicked)
+                        {
+                            <div class="hbar-row">
+                                <div class="hbar-label">@row.Label</div>
+                                <div class="hbar-track">
+                                    <div class="hbar-fill" style="width: @row.WidthPercent%;"></div>
+                                </div>
+                                <div class="hbar-val">@row.Count</div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="py-3 small" style="color: var(--text-muted);">No product click data in database.</div>
+                    }
+
+                    <h6 class="fw-bold mt-4 mb-3">Most ordered</h6>
+                    @if (Model.MostOrdered.Count > 0)
+                    {
+                        @foreach (var row in Model.MostOrdered)
+                        {
+                            <div class="hbar-row">
+                                <div class="hbar-label">@row.Label</div>
+                                <div class="hbar-track">
+                                    <div class="hbar-fill" style="width: @row.WidthPercent%;"></div>
+                                </div>
+                                <div class="hbar-val">@row.Count</div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="py-3 small" style="color: var(--text-muted);">No product order data in database.</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Orders / Who Ordered Table -->
+        <div class="adm-panel mb-4" id="orders-section">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Who ordered / Orders</h6>
+                <a asp-controller="Admin" asp-action="Orders" class="btn btn-sm btn-outline-success">Manage Orders &amp; History</a>
+            </div>
+            <div class="table-responsive">
+                <table class="adm-table">
+                    <thead>
+                        <tr>
+                            <th>USER</th>
+                            <th>AREA</th>
+                            <th>ORDERS</th>
+                            <th class="text-end">TOTAL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.WhoOrdered.Count > 0)
+                        {
+                            @foreach (var item in Model.WhoOrdered)
+                            {
+                                <tr>
+                                    <td>
+                                        <a asp-controller="Admin" asp-action="Orders" asp-route-selectedOrderId="@item.OrderId" style="color: inherit; text-decoration: none; font-weight: 600;">
+                                            @item.CustomerName
+                                        </a>
+                                        @if (item.IsVerified)
+                                        {
+                                            <i class="fa-solid fa-circle-check verified-tick" title="Verified"></i>
+                                        }
+                                    </td>
+                                    <td>@item.Area</td>
+                                    <td>@item.OrdersCount</td>
+                                    <td class="text-end fw-semibold">&#2547;@item.TotalAmount.ToString("N0")</td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center py-4 small" style="color: var(--text-muted);">No orders recorded yet.</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Offers & Coupons + Support Tickets -->
+        <div class="row g-3">
+            <!-- Offers & coupons (SAMIR.COUPONS) -->
+            <div class="col-lg-6" id="offers-section">
+                <div class="adm-panel h-100">
+                    <h6 class="fw-bold mb-3">Offers &amp; coupons (SAMIR.COUPONS)</h6>
+
+                    @if (isSuperAdmin)
+                    {
+                        <form asp-action="CreateCoupon" method="post" class="row g-2 mb-3">
+                            @Html.AntiForgeryToken()
+                            <div class="col-sm-4">
+                                <input type="text" name="code" class="adm-well-input w-100" placeholder="CODE (e.g. Eid10)" required />
+                            </div>
+                            <div class="col-sm-3">
+                                <input type="number" step="0.01" min="0" max="100" name="percent" class="adm-well-input w-100" placeholder="%" required />
+                            </div>
+                            <div class="col-sm-3">
+                                <input type="number" step="0.01" min="0" name="minOrder" class="adm-well-input w-100" placeholder="Min &#2547;" value="0" />
+                            </div>
+                            <div class="col-sm-2">
+                                <button type="submit" class="btn btn-sm btn-success w-100 h-100">Add</button>
+                            </div>
+                        </form>
+                    }
+
+                    <div class="table-responsive">
+                        <table class="adm-table">
+                            <thead>
+                                <tr>
+                                    <th>CODE</th>
+                                    <th>OFF %</th>
+                                    <th>MIN ORDER</th>
+                                    <th>STATUS</th>
+                                    @if (isSuperAdmin)
+                                    {
+                                        <th class="text-end">ACTION</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.Coupons.Count > 0)
+                                {
+                                    @foreach (var c in Model.Coupons)
+                                    {
+                                        <tr>
+                                            <td class="fw-bold">@c.Code</td>
+                                            <td>@c.Percent%</td>
+                                            <td>&#2547;@c.MinOrder.ToString("N0")</td>
+                                            <td>
+                                                <span class="badge @(c.IsActive == 1 ? "bg-success" : "bg-secondary")">
+                                                    @(c.IsActive == 1 ? "Active" : "Inactive")
+                                                </span>
+                                            </td>
+                                            @if (isSuperAdmin)
+                                            {
+                                                <td class="text-end">
+                                                    <form asp-action="ToggleCoupon" method="post" class="d-inline">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="couponId" value="@c.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-light">Toggle</button>
+                                                    </form>
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center py-3 small" style="color: var(--text-muted);">No coupons in SAMIR.COUPONS yet.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Support Tickets (SAMIR.SUPPORT_TICKETS) -->
+            <div class="col-lg-6" id="support-section">
+                <div class="adm-panel h-100">
+                    <h6 class="fw-bold mb-3">Support tickets (SAMIR.SUPPORT_TICKETS)</h6>
+
+                    <form asp-action="CreateSupportTicket" method="post" class="d-flex gap-2 mb-3">
+                        @Html.AntiForgeryToken()
+                        <input type="text" name="subject" class="adm-well-input flex-1" style="flex:1;" placeholder="Enter support subject..." required />
+                        <button type="submit" class="btn btn-sm btn-primary px-3">Create</button>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="adm-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>USER</th>
+                                    <th>SUBJECT</th>
+                                    <th>STATE</th>
+                                    <th class="text-end">ACTION</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.SupportTickets.Count > 0)
+                                {
+                                    @foreach (var t in Model.SupportTickets)
+                                    {
+                                        <tr>
+                                            <td>#@t.Id</td>
+                                            <td>@t.UserName</td>
+                                            <td>@t.Subject</td>
+                                            <td>
+                                                <span class="badge @(t.IsOpen == 1 ? "bg-warning text-dark" : "bg-success")">
+                                                    @(t.IsOpen == 1 ? "Open" : "Closed")
+                                                </span>
+                                            </td>
+                                            <td class="text-end">
+                                                <form asp-action="ToggleTicketStatus" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="ticketId" value="@t.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-light">
+                                                        @(t.IsOpen == 1 ? "Close" : "Reopen")
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="5" class="text-center py-3 small" style="color: var(--text-muted);">No support tickets in SAMIR.SUPPORT_TICKETS yet.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    (function () {
+        var btn = document.getElementById('admDrawerBtn');
+        var sidebar = document.getElementById('admSidebar');
+        if (btn && sidebar) {
+            btn.addEventListener('click', function () {
+                sidebar.classList.toggle('open');
+            });
+        }
+    })();
+</script>

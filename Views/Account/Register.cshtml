@@ -1,0 +1,267 @@
+﻿@model ARATDAR.Models.RegisterViewModel
+@using Microsoft.AspNetCore.Http
+@using Microsoft.AspNetCore.Mvc.Rendering
+
+@{
+    string currentLang = Context.Session.GetString("Lang") ?? "BN";
+    var areas = ViewBag.Areas as List<SelectListItem> ?? new List<SelectListItem>();
+    ViewData["Title"] = currentLang == "BN" ? "রেজিস্ট্রেশন" : "Register";
+}
+
+<style>
+    .auth-wrapper {
+        min-height: calc(100vh - 95px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 14px;
+        font-family: 'Hind Siliguri', sans-serif;
+    }
+
+    .auth-card-wide {
+        width: 100%;
+        max-width: 540px;
+        background-color: var(--nav-bg, rgba(25, 34, 29, 0.92));
+        border: 1px solid var(--nav-border, rgba(244, 239, 230, 0.1));
+        box-shadow: var(--nav-shadow, 0 14px 36px rgba(0, 0, 0, 0.35)), var(--nav-inner-glow, inset 0 1px 0 rgba(255, 255, 255, 0.08));
+        border-radius: 22px;
+        padding: 32px 28px;
+        backdrop-filter: blur(16px);
+    }
+
+    .auth-header {
+        text-align: center;
+        margin-bottom: 22px;
+    }
+
+    .auth-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--accent-soft, rgba(88, 207, 152, 0.14));
+        color: var(--accent-solid, #58cf98);
+        padding: 5px 13px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .auth-title {
+        color: var(--text-main, #f4f1ea);
+        font-size: 25px;
+        font-weight: 700;
+        margin: 0 0 4px 0;
+    }
+
+    .auth-subtitle {
+        color: var(--text-muted, #9aa79e);
+        font-size: 13.5px;
+        margin: 0;
+    }
+
+    .form-grid-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+    }
+
+    .creamy-field {
+        margin-bottom: 14px;
+    }
+
+    .creamy-label {
+        display: block;
+        color: var(--text-main, #f4f1ea);
+        font-size: 13.5px;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+
+    .creamy-input-group {
+        display: flex;
+        align-items: center;
+        background-color: var(--surface-well, #141c17);
+        border: 1px solid var(--nav-border, rgba(244, 239, 230, 0.1));
+        box-shadow: var(--well-shadow, inset 0 2px 5px rgba(0, 0, 0, 0.3));
+        border-radius: 13px;
+        height: 44px;
+        padding: 0 13px;
+        transition: all 0.22s ease;
+    }
+
+        .creamy-input-group:focus-within {
+            border-color: var(--accent-solid, #58cf98);
+            box-shadow: 0 0 0 3.5px var(--accent-soft, rgba(88, 207, 152, 0.15));
+        }
+
+        .creamy-input-group i {
+            color: var(--text-muted, #9aa79e);
+            margin-right: 9px;
+            font-size: 13.5px;
+        }
+
+    .creamy-input, .creamy-select {
+        flex: 1;
+        width: 100%;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text-main, #f4f1ea);
+        font-size: 14px;
+    }
+
+        .creamy-select option {
+            background-color: #18231c;
+            color: #f4f1ea;
+        }
+
+    .creamy-submit-btn {
+        width: 100%;
+        height: 46px;
+        margin-top: 8px;
+        border: none;
+        border-radius: 14px;
+        background: var(--accent-cream-mint, linear-gradient(145deg, #68d8a4 0%, #48be88 100%));
+        color: var(--text-on-accent, #0f2117);
+        font-size: 15.5px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: var(--accent-glow, 0 4px 14px rgba(88, 207, 152, 0.28));
+        transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+        .creamy-submit-btn:hover {
+            transform: translateY(-1.5px);
+            filter: brightness(1.05);
+        }
+
+    .auth-footer {
+        text-align: center;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid var(--nav-border, rgba(244, 239, 230, 0.09));
+        color: var(--text-muted, #9aa79e);
+        font-size: 14px;
+    }
+
+        .auth-footer a {
+            color: var(--accent-solid, #58cf98);
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+    .validation-summary-errors ul {
+        list-style: none;
+        padding: 10px 14px;
+        margin: 0 0 14px 0;
+        border-radius: 12px;
+        background: rgba(248, 113, 113, 0.14);
+        border: 1px solid rgba(248, 113, 113, 0.35);
+        color: #fca5a5;
+        font-size: 13.5px;
+    }
+</style>
+
+<div class="auth-wrapper">
+    <div class="auth-card-wide">
+        <div class="auth-header">
+            <span class="auth-badge">
+                <i class="fa-solid fa-envelope-circle-check"></i>
+                @(currentLang == "BN" ? "ইমেইল OTP ভেরিফাইড রেজিস্ট্রেশন" : "Email OTP Verified Registration")
+            </span>
+            <h2 class="auth-title">@(currentLang == "BN" ? "ক্রেতা অ্যাকাউন্ট তৈরি করুন" : "Create Buyer Account")</h2>
+            <p class="auth-subtitle">
+                @(currentLang == "BN" ? "অর্ডার করতে আপনার বৈধ ইমেইল দিয়ে নিবন্ধন করুন" : "Register with a valid email to place orders")
+            </p>
+        </div>
+
+        <form asp-controller="Account" asp-action="Register" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly"></div>
+
+            <div class="form-grid-2">
+                <div class="creamy-field">
+                    <label class="creamy-label">@(currentLang == "BN" ? "পূর্ণ নাম (ইংরেজি) *" : "Full Name (English) *")</label>
+                    <div class="creamy-input-group">
+                        <i class="fa-regular fa-user"></i>
+                        <input asp-for="NameEn" class="creamy-input" placeholder="e.g. Rahim Uddin" />
+                    </div>
+                    <span asp-validation-for="NameEn" class="text-danger small"></span>
+                </div>
+
+                <div class="creamy-field">
+                    <label class="creamy-label">@(currentLang == "BN" ? "পূর্ণ নাম (বাংলা)" : "Full Name (Bangla)")</label>
+                    <div class="creamy-input-group">
+                        <i class="fa-solid fa-font"></i>
+                        <input asp-for="NameBn" class="creamy-input" placeholder="যেমন: রহিম উদ্দিন" />
+                    </div>
+                    <span asp-validation-for="NameBn" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="creamy-field">
+                    <label class="creamy-label">@(currentLang == "BN" ? "বৈধ ইমেইল *" : "Valid Email *")</label>
+                    <div class="creamy-input-group">
+                        <i class="fa-regular fa-envelope"></i>
+                        <input asp-for="Email" type="email" class="creamy-input" placeholder="you@example.com" />
+                    </div>
+                    <span asp-validation-for="Email" class="text-danger small"></span>
+                </div>
+
+                <div class="creamy-field">
+                    <label class="creamy-label">@(currentLang == "BN" ? "মোবাইল নম্বর *" : "Phone Number *")</label>
+                    <div class="creamy-input-group">
+                        <i class="fa-solid fa-phone"></i>
+                        <input asp-for="Phone" class="creamy-input" placeholder="017XXXXXXXX" />
+                    </div>
+                    <span asp-validation-for="Phone" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="creamy-field">
+                <label class="creamy-label">@(currentLang == "BN" ? "ডেলিভারি এলাকা *" : "Delivery Area *")</label>
+                <div class="creamy-input-group">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <select asp-for="AreaId" asp-items="areas" class="creamy-select">
+                        <option value="">@(currentLang == "BN" ? "-- এলাকা নির্বাচন করুন --" : "-- Select Area --")</option>
+                    </select>
+                </div>
+                <span asp-validation-for="AreaId" class="text-danger small"></span>
+            </div>
+
+            <div class="form-grid-2">
+                <div class="creamy-field">
+                    <label class="creamy-label">@(currentLang == "BN" ? "পাসওয়ার্ড *" : "Password *")</label>
+                    <div class="creamy-input-group">
+                        <i class="fa-solid fa-lock"></i>
+                        <input asp-for="Password" type="password" class="creamy-input" placeholder="••••••" />
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="creamy-field">
+                    <label class="creamy-label">@(currentLang == "BN" ? "পাসওয়ার্ড নিশ্চিত করুন *" : "Confirm Password *")</label>
+                    <div class="creamy-input-group">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <input asp-for="ConfirmPassword" type="password" class="creamy-input" placeholder="••••••" />
+                    </div>
+                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="creamy-submit-btn">
+                <i class="fa-solid fa-paper-plane me-1"></i>
+                @(currentLang == "BN" ? "OTP পাঠান ও রেজিস্টার করুন" : "Send OTP & Register")
+            </button>
+        </form>
+
+        <div class="auth-footer">
+            @(currentLang == "BN" ? "ইতিমধ্যে অ্যাকাউন্ট আছে?" : "Already have an account?")
+            <a asp-controller="Account" asp-action="Login">
+                @(currentLang == "BN" ? "লগইন করুন" : "Login")
+            </a>
+        </div>
+    </div>
+</div>

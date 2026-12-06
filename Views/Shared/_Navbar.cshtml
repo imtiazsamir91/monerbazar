@@ -1,0 +1,582 @@
+﻿@using Microsoft.AspNetCore.Http
+
+@{
+    var session = Context.Session;
+    bool isLoggedIn = (User?.Identity?.IsAuthenticated ?? false) || !string.IsNullOrEmpty(session.GetString("UserId"));
+    string userName = session.GetString("UserName") ?? User?.Identity?.Name ?? "";
+    string roleCode = session.GetString("RoleCode") ?? "";
+    bool isSuperAdmin = isLoggedIn && roleCode == "ADMIN";
+    string currentLang = session.GetString("Lang") ?? "BN";
+    string currentRoleMode = session.GetString("RoleMode") ?? "BUYER";
+
+    string currentUrl = Context.Request.Path + Context.Request.QueryString;
+    string queryVal = Context.Request.Query["q"].ToString();
+
+    string searchPlaceholder = currentLang == "BN" ? "তাজা ও খাঁটি পণ্য খুঁজুন..." : "Search fresh products...";
+    string buyerLabel = currentLang == "BN" ? "ক্রেতা" : "Buyer";
+    string staffLabel = currentLang == "BN" ? "স্টাফ" : "Staff";
+    string adminPanelLabel = currentLang == "BN" ? "অ্যাডমিন প্যানেল" : "Admin Panel";
+    string logoutLabel = currentLang == "BN" ? "লগআউট" : "Logout";
+    string loginLabel = currentLang == "BN" ? "লগইন" : "Login";
+    string voiceTitle = currentLang == "BN" ? "ভয়েস সার্চ" : "Voice Search";
+    string clearTitle = currentLang == "BN" ? "মুছুন" : "Clear";
+    string voiceLang = currentLang == "BN" ? "bn-BD" : "en-US";
+}
+
+<style>
+    :root {
+        /* Creamy Velvet Dark Mode (Default) */
+        --nav-bg: rgba(25, 34, 29, 0.88);
+        --nav-border: rgba(244, 239, 230, 0.09);
+        --nav-inner-glow: inset 0 1px 0 rgba(255, 250, 240, 0.08);
+        --surface-well: #141c17;
+        --surface-well-hover: #19231d;
+        --well-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.04);
+        --accent-cream-mint: linear-gradient(145deg, #68d8a4 0%, #48be88 100%);
+        --accent-solid: #58cf98;
+        --accent-soft: rgba(88, 207, 152, 0.14);
+        --accent-glow: 0 4px 14px rgba(88, 207, 152, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.45);
+        --text-main: #f4f1ea;
+        --text-muted: #9aa79e;
+        --text-on-accent: #0f2117;
+        --danger-text: #fda4af;
+        --danger-bg: rgba(244, 63, 94, 0.12);
+        --danger-border: rgba(253, 164, 175, 0.28);
+        --nav-shadow: 0 10px 32px rgba(0, 0, 0, 0.32);
+    }
+
+    body.light-theme {
+        /* Warm Creamy Ivory Mode */
+        --nav-bg: rgba(251, 248, 242, 0.90);
+        --nav-border: rgba(160, 148, 128, 0.18);
+        --nav-inner-glow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        --surface-well: #f2ede3;
+        --surface-well-hover: #ebe4d7;
+        --well-shadow: inset 0 2px 4px rgba(130, 118, 98, 0.12), 0 1px 0 rgba(255, 255, 255, 0.85);
+        --accent-cream-mint: linear-gradient(145deg, #34b87e 0%, #249c67 100%);
+        --accent-solid: #28a76f;
+        --accent-soft: rgba(40, 167, 111, 0.12);
+        --accent-glow: 0 4px 14px rgba(36, 156, 103, 0.25), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+        --text-main: #232b26;
+        --text-muted: #6c756d;
+        --text-on-accent: #ffffff;
+        --danger-text: #dc2626;
+        --danger-bg: rgba(220, 38, 38, 0.08);
+        --danger-border: rgba(220, 38, 38, 0.24);
+        --nav-shadow: 0 8px 28px rgba(115, 104, 86, 0.09);
+    }
+
+    .aratdar-navbar {
+        position: sticky;
+        top: 0;
+        z-index: 1030;
+        background-color: var(--nav-bg);
+        backdrop-filter: blur(16px) saturate(140%);
+        -webkit-backdrop-filter: blur(16px) saturate(140%);
+        border-bottom: 1px solid var(--nav-border);
+        box-shadow: var(--nav-shadow), var(--nav-inner-glow);
+        padding: 12px 26px;
+        font-family: 'Hind Siliguri', sans-serif;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Creamy Brand Badge */
+    .aratdar-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        flex-shrink: 0;
+        padding: 4px 10px 4px 4px;
+        border-radius: 16px;
+        transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+        .aratdar-brand:hover {
+            transform: translateY(-1.5px) scale(1.01);
+            text-decoration: none;
+        }
+
+    .brand-icon-box {
+        width: 40px;
+        height: 40px;
+        background: var(--accent-cream-mint);
+        border-radius: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--text-on-accent);
+        box-shadow: var(--accent-glow);
+    }
+
+    .brand-title {
+        color: var(--accent-solid);
+        font-size: 25px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+        line-height: 1;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Creamy Recessed Search Capsule */
+    .aratdar-search-form {
+        flex: 1 1 320px;
+        max-width: 550px;
+        display: flex;
+        align-items: center;
+        background-color: var(--surface-well);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--well-shadow);
+        border-radius: 15px;
+        overflow: hidden;
+        height: 44px;
+        transition: all 0.25s ease;
+    }
+
+        .aratdar-search-form:hover {
+            background-color: var(--surface-well-hover);
+        }
+
+        .aratdar-search-form:focus-within {
+            border-color: var(--accent-solid);
+            box-shadow: 0 0 0 3.5px var(--accent-soft), var(--well-shadow);
+        }
+
+    .search-leading-icon {
+        color: var(--text-muted);
+        padding-left: 16px;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        pointer-events: none;
+        transition: color 0.2s ease;
+    }
+
+    .aratdar-search-form:focus-within .search-leading-icon {
+        color: var(--accent-solid);
+    }
+
+    .aratdar-search-input {
+        flex: 1;
+        min-width: 0;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text-main);
+        padding: 0 12px;
+        font-size: 14.5px;
+        font-weight: 500;
+    }
+
+        .aratdar-search-input::placeholder {
+            color: var(--text-muted);
+            font-weight: 400;
+        }
+
+    .clear-search-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-muted);
+        width: 28px;
+        height: 28px;
+        border-radius: 9px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        margin-right: 5px;
+        transition: all 0.2s ease;
+    }
+
+        .clear-search-btn.visible {
+            display: inline-flex;
+        }
+
+        .clear-search-btn:hover {
+            color: var(--text-main);
+            background-color: var(--accent-soft);
+        }
+
+    .voice-search-btn {
+        background: transparent;
+        border: none;
+        border-left: 1px solid var(--nav-border);
+        color: var(--text-muted);
+        width: 46px;
+        height: 100%;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+        transition: all 0.22s ease;
+    }
+
+        .voice-search-btn:hover {
+            color: var(--accent-solid);
+            background-color: var(--accent-soft);
+        }
+
+        .voice-search-btn.listening {
+            color: var(--text-on-accent);
+            background: var(--accent-cream-mint);
+        }
+
+    /* Tactile Creamy Pill Groups */
+    .aratdar-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 11px;
+        flex-shrink: 0;
+    }
+
+    .pill-toggle-group {
+        display: inline-flex;
+        align-items: center;
+        background-color: var(--surface-well);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--well-shadow);
+        border-radius: 14px;
+        padding: 3.5px;
+        height: 40px;
+        gap: 3px;
+    }
+
+    .pill-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 0 13px;
+        height: 31px;
+        border-radius: 10px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+        .pill-btn:hover {
+            color: var(--text-main);
+            background-color: var(--accent-soft);
+            text-decoration: none;
+        }
+
+        .pill-btn.active {
+            background: var(--accent-cream-mint);
+            color: var(--text-on-accent);
+            font-weight: 700;
+            box-shadow: var(--accent-glow);
+            transform: scale(1.02);
+        }
+
+    .admin-pill-btn {
+        background: var(--surface-well);
+        color: var(--accent-solid);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--well-shadow);
+        border-radius: 14px;
+        height: 40px;
+        padding: 0 15px;
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        text-decoration: none;
+        white-space: nowrap;
+        transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+        .admin-pill-btn:hover {
+            color: var(--text-on-accent);
+            background: var(--accent-cream-mint);
+            box-shadow: var(--accent-glow);
+            transform: translateY(-1.5px);
+            text-decoration: none;
+        }
+
+    /* Creamy Auth Buttons */
+    .auth-btn-login {
+        background: var(--accent-cream-mint);
+        color: var(--text-on-accent);
+        border: none;
+        border-radius: 14px;
+        height: 40px;
+        padding: 0 18px;
+        font-size: 13.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: var(--accent-glow);
+        transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+        .auth-btn-login:hover {
+            color: var(--text-on-accent);
+            transform: translateY(-1.5px);
+            filter: brightness(1.05);
+            text-decoration: none;
+        }
+
+    .user-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 13px;
+        height: 40px;
+        border-radius: 14px;
+        background-color: var(--surface-well);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--well-shadow);
+        color: var(--text-main);
+        font-size: 13px;
+        font-weight: 600;
+        max-width: 155px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+        .user-badge i {
+            color: var(--accent-solid);
+        }
+
+    .auth-btn-logout {
+        background-color: var(--danger-bg);
+        color: var(--danger-text);
+        border: 1px solid var(--danger-border);
+        border-radius: 14px;
+        height: 40px;
+        padding: 0 15px;
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        text-decoration: none;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        transition: all 0.24s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+        .auth-btn-logout:hover {
+            transform: translateY(-1.5px);
+            filter: brightness(1.08);
+        }
+</style>
+
+<nav class="aratdar-navbar" id="aratdarNavbar" data-voice-lang="@voiceLang">
+    <!-- Brand Logo -->
+    <a asp-controller="Home" asp-action="Index" class="aratdar-brand">
+        <span class="brand-icon-box">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3C7.5 3 5 7.5 5 13.5C5 16 6.5 18 9 18H15C17.5 18 19 16 19 13.5C19 7.5 16.5 3 12 3Z" />
+                <path d="M12 3V21" />
+                <path d="M7.5 12.5H16.5" />
+            </svg>
+        </span>
+        <span class="brand-title">আড়তদার</span>
+    </a>
+
+    <!-- Search Bar -->
+    <form asp-controller="Products" asp-action="Search" method="get" class="aratdar-search-form" id="navSearchForm">
+        <span class="search-leading-icon">
+            <i class="fa-solid fa-magnifying-glass"></i>
+        </span>
+        <input type="text"
+               name="q"
+               id="navSearchInput"
+               class="aratdar-search-input"
+               value="@queryVal"
+               placeholder="@searchPlaceholder"
+               autocomplete="off" />
+        <button type="button" class="clear-search-btn" id="clearSearchBtn" title="@clearTitle">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+        <button type="button" class="voice-search-btn" id="voiceSearchBtn" title="@voiceTitle">
+            <i class="fa-solid fa-microphone"></i>
+        </button>
+    </form>
+
+    <!-- Controls -->
+    <div class="aratdar-controls">
+        <!-- ক্রেতা / স্টাফ Toggle -->
+        <div class="pill-toggle-group" role="group" aria-label="Role Switch">
+            <a asp-controller="Home" asp-action="SwitchMode" asp-route-mode="BUYER" asp-route-returnUrl="@currentUrl"
+               class="pill-btn @(currentRoleMode == "BUYER" ? "active" : "")">
+                @buyerLabel
+            </a>
+            <a asp-controller="Home" asp-action="SwitchMode" asp-route-mode="STAFF" asp-route-returnUrl="@currentUrl"
+               class="pill-btn @(currentRoleMode == "STAFF" ? "active" : "")">
+                @staffLabel
+            </a>
+        </div>
+
+        @* ADMIN এবং STAFF-এর জন্য Dashboard Button *@
+        @if (isLoggedIn && (roleCode == "ADMIN" || roleCode == "STAFF"))
+        {
+            <a asp-controller="Admin" asp-action="Dashboard" class="admin-pill-btn">
+                <i class="fa-solid fa-gauge-high"></i>
+                <span>@(currentLang == "BN" ? "ড্যাশবোর্ড" : "Dashboard")</span>
+            </a>
+        }
+
+        @* শুধু ADMIN-এর জন্য Admin Panel / Users Button *@
+        @if (isSuperAdmin)
+        {
+            <a asp-controller="Admin" asp-action="Users" class="admin-pill-btn">
+                <i class="fa-solid fa-user-shield"></i>
+                <span>@adminPanelLabel</span>
+            </a>
+        }
+
+        <!-- বাং / EN Toggle -->
+        <div class="pill-toggle-group" role="group" aria-label="Language Switch">
+            <a asp-controller="Home" asp-action="ChangeLanguage" asp-route-lang="BN" asp-route-returnUrl="@currentUrl"
+               class="pill-btn @(currentLang == "BN" ? "active" : "")">
+                বাং
+            </a>
+            <a asp-controller="Home" asp-action="ChangeLanguage" asp-route-lang="EN" asp-route-returnUrl="@currentUrl"
+               class="pill-btn @(currentLang == "EN" ? "active" : "")">
+                EN
+            </a>
+        </div>
+
+        <!-- Light / Dark Theme Toggle -->
+        <div class="pill-toggle-group" role="group" aria-label="Theme Switch">
+            <button type="button" class="pill-btn" id="lightThemeBtn" title="Creamy Light Mode">
+                <i class="fa-regular fa-sun"></i>
+            </button>
+            <button type="button" class="pill-btn active" id="darkThemeBtn" title="Velvet Dark Mode">
+                <i class="fa-regular fa-moon"></i>
+            </button>
+        </div>
+
+        <!-- Login / Logout -->
+        @if (isLoggedIn)
+        {
+            if (!string.IsNullOrWhiteSpace(userName))
+            {
+                <span class="user-badge" title="@userName">
+                    <i class="fa-regular fa-circle-user"></i>
+                    <span>@userName</span>
+                </span>
+            }
+
+            <form asp-controller="Account" asp-action="Logout" method="post" style="margin:0; display:inline;">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="auth-btn-logout" title="@userName">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>@logoutLabel</span>
+                </button>
+            </form>
+        }
+        else
+        {
+            <a asp-controller="Account" asp-action="Login" class="auth-btn-login">
+                <i class="fa-solid fa-right-to-bracket"></i>
+                <span>@loginLabel</span>
+            </a>
+        }
+    </div>
+</nav>
+
+<script>
+    (function () {
+        var navbarEl = document.getElementById('aratdarNavbar');
+        var lightBtn = document.getElementById('lightThemeBtn');
+        var darkBtn = document.getElementById('darkThemeBtn');
+
+        function applyTheme(theme) {
+            if (theme === 'light') {
+                document.body.classList.add('light-theme');
+                document.body.style.backgroundColor = '#f7f3eb';
+                document.body.style.color = '#232b26';
+                lightBtn.classList.add('active');
+                darkBtn.classList.remove('active');
+            } else {
+                document.body.classList.remove('light-theme');
+                document.body.style.backgroundColor = '#121915';
+                document.body.style.color = '#f4f1ea';
+                darkBtn.classList.add('active');
+                lightBtn.classList.remove('active');
+            }
+            try { localStorage.setItem('aratdar_theme', theme); } catch (e) { }
+        }
+
+        var savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('aratdar_theme') || 'dark'; } catch (e) { }
+        applyTheme(savedTheme);
+
+        lightBtn.addEventListener('click', function () { applyTheme('light'); });
+        darkBtn.addEventListener('click', function () { applyTheme('dark'); });
+
+        var searchInput = document.getElementById('navSearchInput');
+        var clearBtn = document.getElementById('clearSearchBtn');
+        var searchForm = document.getElementById('navSearchForm');
+        var voiceBtn = document.getElementById('voiceSearchBtn');
+
+        function toggleClearButton() {
+            if (!clearBtn || !searchInput) return;
+            if (searchInput.value && searchInput.value.trim().length > 0) {
+                clearBtn.classList.add('visible');
+            } else {
+                clearBtn.classList.remove('visible');
+            }
+        }
+
+        if (searchInput) {
+            toggleClearButton();
+            searchInput.addEventListener('input', toggleClearButton);
+        }
+
+        if (clearBtn && searchInput) {
+            clearBtn.addEventListener('click', function () {
+                searchInput.value = '';
+                toggleClearButton();
+                searchInput.focus();
+            });
+        }
+
+        var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition && voiceBtn && searchInput && searchForm) {
+            var recognition = new SpeechRecognition();
+            recognition.lang = (navbarEl && navbarEl.dataset.voiceLang) ? navbarEl.dataset.voiceLang : 'bn-BD';
+            recognition.interimResults = false;
+
+            voiceBtn.addEventListener('click', function () {
+                voiceBtn.classList.add('listening');
+                try { recognition.start(); } catch (e) { voiceBtn.classList.remove('listening'); }
+            });
+
+            recognition.onresult = function (event) {
+                var transcript = event.results[0][0].transcript;
+                searchInput.value = transcript;
+                toggleClearButton();
+                voiceBtn.classList.remove('listening');
+                searchForm.submit();
+            };
+
+            recognition.onerror = function () { voiceBtn.classList.remove('listening'); };
+            recognition.onend = function () { voiceBtn.classList.remove('listening'); };
+        } else if (voiceBtn) {
+            voiceBtn.style.display = 'none';
+        }
+    })();
+</script>

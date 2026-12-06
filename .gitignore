@@ -1,0 +1,39 @@
+﻿## Visual Studio & IDE files
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+.vscode/
+
+## Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+## ASP.NET Core / Secrets & Local Config (খুবই জরুরি)
+appsettings.Development.json
+secrets.json
+*.pfx
+*.publishsettings
+
+## Client-side / Static libraries (যদি npm বা libman ব্যবহার করেন)
+node_modules/
+wwwroot/lib/
+
+## OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

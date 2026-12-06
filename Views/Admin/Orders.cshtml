@@ -1,0 +1,266 @@
+﻿@model ARATDAR.Models.OrdersPageViewModel
+@using Microsoft.AspNetCore.Http
+@{
+    string lang = (Context.Session.GetString("Lang") ?? "BN").ToUpperInvariant();
+    bool isEn = lang == "EN";
+
+    ViewData["Title"] = isEn ? "Orders & Actions" : "অর্ডার ও অ্যাকশন";
+    var activeOrder = Model.Orders.FirstOrDefault(o => o.Id == Model.SelectedOrderId) ?? Model.Orders.FirstOrDefault();
+    var statuses = new[] { "PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED" };
+}
+
+<style>
+    .ord-page {
+        font-family: 'Hind Siliguri', sans-serif;
+        color: var(--text-main);
+        padding: 24px 28px 44px;
+    }
+
+    .ord-panel {
+        background-color: var(--nav-bg);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--nav-shadow), var(--nav-inner-glow);
+        border-radius: 16px;
+        padding: 20px;
+    }
+
+    .ord-input {
+        background-color: var(--surface-well);
+        color: var(--text-main);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--well-shadow);
+        border-radius: 11px;
+        padding: 8px 12px;
+        font-size: 13.5px;
+    }
+
+    .ord-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+    }
+
+        .ord-table th {
+            text-align: left;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--nav-border);
+        }
+
+        .ord-table td {
+            padding: 11px 8px;
+            border-bottom: 1px solid var(--nav-border);
+            color: var(--text-main);
+        }
+
+    .ord-row-active {
+        background-color: var(--accent-soft);
+    }
+</style>
+
+<div class="ord-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1">@(isEn ? "Orders & Actions" : "অর্ডার ও অ্যাকশন")</h2>
+            <div class="small" style="color: var(--text-muted);">
+                @(isEn
+                                ? "View incoming orders, take status actions, and inspect order items and status history."
+                                : "আগত অর্ডারগুলো দেখুন, স্ট্যাটাস অ্যাকশন নিন এবং Order Items ও Status History দেখুন।")
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Admin" asp-action="Dashboard" class="btn btn-outline-secondary">@(isEn ? "Dashboard" : "ড্যাশবোর্ড")</a>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-success">@(isEn ? "Home" : "হোম")</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- অর্ডার তালিকা -->
+        <div class="col-lg-5">
+            <div class="ord-panel">
+                <h5 class="fw-bold mb-3">@(isEn ? $"All Orders ({Model.Orders.Count})" : $"সকল অর্ডার ({Model.Orders.Count})")</h5>
+                <div class="table-responsive">
+                    <table class="ord-table">
+                        <thead>
+                            <tr>
+                                <th>@(isEn ? "ORDER" : "অর্ডার")</th>
+                                <th>@(isEn ? "CUSTOMER" : "ক্রেতা")</th>
+                                <th>@(isEn ? "STATUS" : "স্ট্যাটাস")</th>
+                                <th class="text-end">@(isEn ? "TOTAL" : "মোট")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Orders.Count > 0)
+                            {
+                                @foreach (var o in Model.Orders)
+                                {
+                                    bool isSel = activeOrder != null && activeOrder.Id == o.Id;
+                                    <tr class="@(isSel ? "ord-row-active" : "")" style="cursor:pointer;" onclick="window.location='@Url.Action("Orders", "Admin", new { selectedOrderId = o.Id })'">
+                                        <td>
+                                            <div class="fw-bold">@o.OrderCode</div>
+                                            <small style="color: var(--text-muted);">@o.AreaName</small>
+                                        </td>
+                                        <td>
+                                            <div>@o.CustomerName</div>
+                                            <small style="color: var(--text-muted);">@o.CustomerPhone</small>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-info text-dark">@o.Status</span>
+                                        </td>
+                                        <td class="text-end fw-semibold">
+                                            <div>&#2547;@o.Total.ToString("N0")</div>
+                                            <a asp-action="Orders" asp-route-selectedOrderId="@o.Id" class="small text-decoration-none">
+                                                @(isEn ? "Action →" : "অ্যাকশন →")
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center py-4 small" style="color: var(--text-muted);">
+                                        @(isEn ? "No orders found in database." : "ডাটাবেসে কোনো অর্ডার পাওয়া যায়নি।")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- সিলেক্টেড অর্ডারের অ্যাকশন, Order Items ও Status History -->
+        <div class="col-lg-7">
+            @if (activeOrder != null)
+            {
+                <div class="ord-panel">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-3 gap-2" style="border-bottom: 1px solid var(--nav-border);">
+                        <div>
+                            <h5 class="fw-bold mb-1">
+                                @(isEn ? $"Order Action: {activeOrder.OrderCode} (#{activeOrder.Id})" : $"অর্ডার অ্যাকশন: {activeOrder.OrderCode} (#{activeOrder.Id})")
+                            </h5>
+                            <div class="small mb-1">
+                                <strong>@activeOrder.CustomerName</strong> (@activeOrder.CustomerPhone) — <span>@activeOrder.AreaName</span>
+                            </div>
+                            <small style="color: var(--text-muted);">
+                                @(isEn ? "Subtotal" : "সাবটোটাল"): &#2547;@activeOrder.Subtotal.ToString("N0") |
+                                @(isEn ? "Delivery" : "ডেলিভারি"): &#2547;@activeOrder.DeliveryCharge.ToString("N0") |
+                                @(isEn ? "Discount" : "ডিসকাউন্ট"): &#2547;@activeOrder.Discount.ToString("N0") |
+                                @(isEn ? "Total" : "মোট"): <strong>&#2547;@activeOrder.Total.ToString("N0")</strong>
+                            </small>
+                        </div>
+
+                        <form asp-action="UpdateOrderStatus" method="post" class="d-flex gap-2 align-items-center">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@activeOrder.Id" />
+                            <select name="status" class="form-select form-select-sm ord-input" style="width: 155px;">
+                                @foreach (var st in statuses)
+                                {
+                                    <option value="@st" selected="@(activeOrder.Status == st)">@st</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-success">
+                                @(isEn ? "Take Action" : "অ্যাকশন নিন")
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="row g-3">
+                        <!-- Order Items -->
+                        <div class="col-md-6">
+                            <h6 class="fw-bold mb-2">@(isEn ? "Order Items (SAMIR.ORDER_ITEMS)" : "অর্ডার আইটেম (SAMIR.ORDER_ITEMS)")</h6>
+                            <table class="ord-table">
+                                <thead>
+                                    <tr>
+                                        <th>@(isEn ? "PRODUCT" : "প্রোডাক্ট")</th>
+                                        <th>@(isEn ? "QTY" : "পরিমাণ")</th>
+                                        <th class="text-end">@(isEn ? "PRICE" : "মূল্য")</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (activeOrder.Items.Count > 0)
+                                    {
+                                        @foreach (var it in activeOrder.Items)
+                                        {
+                                            <tr>
+                                                <td>@it.ProductName</td>
+                                                <td>@it.Qty</td>
+                                                <td class="text-end">&#2547;@it.LineTotal.ToString("N0")</td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="3" class="small" style="color: var(--text-muted);">
+                                                @(isEn ? "No items found." : "কোনো আইটেম নেই।")
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Status History -->
+                        <div class="col-md-6">
+                            <h6 class="fw-bold mb-2">@(isEn ? "Status History (SAMIR.ORDER_STATUS_HISTORY)" : "স্ট্যাটাস হিস্টোরি (SAMIR.ORDER_STATUS_HISTORY)")</h6>
+                            <table class="ord-table">
+                                <thead>
+                                    <tr>
+                                        <th>@(isEn ? "STATUS" : "স্ট্যাটাস")</th>
+                                        <th>@(isEn ? "BY" : "পরিবর্তনকারী")</th>
+                                        <th class="text-end">@(isEn ? "TIME" : "সময়")</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (activeOrder.History.Count > 0)
+                                    {
+                                        @foreach (var h in activeOrder.History)
+                                        {
+                                            <tr>
+                                                <td><span class="badge bg-secondary">@h.Status</span></td>
+                                                <td>@(h.ChangedByName ?? "—")</td>
+                                                <td class="text-end small">@h.ChangedAtText</td>
+                                            </tr>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <tr>
+                                            <td colspan="3" class="small" style="color: var(--text-muted);">
+                                                @(isEn ? "No status history found." : "কোনো হিস্টোরি নেই।")
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <div class="ord-panel text-center py-5 small" style="color: var(--text-muted);">
+                    @(isEn ? "Select an order to take action or view details." : "অ্যাকশন নিতে বা বিস্তারিত দেখতে একটি অর্ডার নির্বাচন করুন।")
+                </div>
+            }
+        </div>
+    </div>
+</div>

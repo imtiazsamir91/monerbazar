@@ -1,0 +1,316 @@
+﻿@model ARATDAR.Models.CategoriesPageViewModel
+@using Microsoft.AspNetCore.Http
+@{
+    string lang = (Context.Session.GetString("Lang") ?? "BN").ToUpperInvariant();
+    bool isEn = lang == "EN";
+
+    ViewData["Title"] = isEn ? "Categories & Permissions" : "ক্যাটাগরি ও পারমিশন";
+}
+
+<style>
+    .cat-page {
+        font-family: 'Hind Siliguri', sans-serif;
+        color: var(--text-main);
+        padding: 24px 28px 44px;
+    }
+
+    .cat-panel {
+        background-color: var(--nav-bg);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--nav-shadow), var(--nav-inner-glow);
+        border-radius: 16px;
+        padding: 20px;
+    }
+
+    .cat-input {
+        background-color: var(--surface-well);
+        color: var(--text-main);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--well-shadow);
+        border-radius: 11px;
+        padding: 8px 12px;
+        font-size: 13.5px;
+    }
+
+    .cat-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+    }
+
+        .cat-table th {
+            text-align: left;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--nav-border);
+        }
+
+        .cat-table td {
+            padding: 11px 8px;
+            border-bottom: 1px solid var(--nav-border);
+            color: var(--text-main);
+        }
+</style>
+
+<div class="cat-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1">@(isEn ? "Categories & Permissions" : "ক্যাটাগরি ও পারমিশন")</h2>
+            <div class="small" style="color: var(--text-muted);">
+                @(isEn
+                                ? "Only Admin or permitted users can create categories before posting products."
+                                : "প্রোডাক্ট পোস্ট করার আগে ক্যাটাগরি লাগে; শুধু Admin এবং পারমিশনপ্রাপ্ত ইউজার ক্যাটাগরি তৈরি করতে পারবেন।")
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Admin" asp-action="Products" class="btn btn-outline-success">@(isEn ? "Products" : "প্রোডাক্টস")</a>
+            <a asp-controller="Admin" asp-action="Dashboard" class="btn btn-outline-secondary">@(isEn ? "Dashboard" : "ড্যাশবোর্ড")</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- ক্যাটাগরি তৈরি ও তালিকা (SAMIR.CATEGORIES) -->
+        <div class="col-lg-7">
+            <div class="cat-panel mb-4">
+                <h5 class="fw-bold mb-3">@(isEn ? "Create Category (SAMIR.CATEGORIES)" : "নতুন ক্যাটাগরি তৈরি (SAMIR.CATEGORIES)")</h5>
+
+                @if (Model.CanCreateCategory)
+                {
+                    <form asp-action="CreateCategory" method="post" class="row g-2 align-items-end mb-4">
+                        @Html.AntiForgeryToken()
+                        <div class="col-sm-5">
+                            <label class="form-label small fw-semibold">@(isEn ? "Name (Bangla)" : "নাম (বাংলা)")</label>
+                            <input type="text" name="nameBn" class="form-control cat-input" placeholder="@(isEn ? "e.g. চাল ও ডাল" : "যেমন: চাল ও ডাল")" required />
+                        </div>
+                        <div class="col-sm-5">
+                            <label class="form-label small fw-semibold">@(isEn ? "Name (English)" : "নাম (ইংরেজি)")</label>
+                            <input type="text" name="nameEn" class="form-control cat-input" placeholder="e.g. Rice & Pulses" required />
+                        </div>
+                        <div class="col-sm-2">
+                            <button type="submit" class="btn btn-success w-100">@(isEn ? "Create" : "তৈরি")</button>
+                        </div>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-warning small mb-4">
+                        @(isEn
+                                            ? "You do not have category creation permission. Contact Admin to grant MANAGE_CATEGORIES."
+                                            : "আপনার ক্যাটাগরি তৈরির Permission নেই। Admin-এর কাছ থেকে MANAGE_CATEGORIES পারমিশন নিন।")
+                </div>
+                                }
+
+                <h6 class="fw-bold mb-2">@(isEn ? $"All Categories ({Model.Categories.Count})" : $"সকল ক্যাটাগরি ({Model.Categories.Count})")</h6>
+                <div class="table-responsive">
+                    <table class="cat-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>@(isEn ? "BANGLA" : "বাংলা")</th>
+                                <th>@(isEn ? "ENGLISH" : "ইংরেজি")</th>
+                                <th>@(isEn ? "PRODUCTS" : "প্রোডাক্ট")</th>
+                                @if (Model.CanCreateCategory)
+                                {
+                                    <th class="text-end">@(isEn ? "ACTION" : "অ্যাকশন")</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Categories.Count > 0)
+                            {
+                                @foreach (var c in Model.Categories)
+                                {
+                                    <tr>
+                                        <td>@c.Id</td>
+                                        <td class="fw-semibold">@c.NameBn</td>
+                                        <td>@c.NameEn</td>
+                                        <td>@c.ProductCount</td>
+                                        @if (Model.CanCreateCategory)
+                                        {
+                                            <td class="text-end">
+                                                <div class="d-inline-flex gap-1">
+                                                    <button type="button"
+                                                            class="btn btn-sm btn-outline-primary btn-edit-cat"
+                                                            data-bs-toggle="modal"
+                                                            data-bs-target="#editCategoryModal"
+                                                            data-id="@c.Id"
+                                                            data-name-bn="@c.NameBn"
+                                                            data-name-en="@c.NameEn">
+                                                        @(isEn ? "Update" : "আপডেট")
+                                                    </button>
+
+                                                    <form asp-action="DeleteCategory" method="post" class="d-inline"
+                                                          onsubmit="return confirm('@(isEn ? "Delete this category?" : "এই ক্যাটাগরি ডিলিট করবেন?")');">
+                                                        @Html.AntiForgeryToken()
+                                                        <input type="hidden" name="categoryId" value="@c.Id" />
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">@(isEn ? "Delete" : "ডিলিট")</button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="@(Model.CanCreateCategory ? 5 : 4)" class="text-center py-3 small" style="color: var(--text-muted);">
+                                        @(isEn ? "No categories found yet." : "এখনো কোনো ক্যাটাগরি নেই।")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permissions ম্যানেজমেন্ট (SAMIR.PERMISSIONS) -->
+        <div class="col-lg-5">
+            <div class="cat-panel">
+                <h5 class="fw-bold mb-3">@(isEn ? "Permissions (SAMIR.PERMISSIONS)" : "পারমিশনসমূহ (SAMIR.PERMISSIONS)")</h5>
+
+                @if (Model.IsSuperAdmin)
+                {
+                    <form asp-action="CreatePermission" method="post" class="d-flex gap-2 mb-3">
+                        @Html.AntiForgeryToken()
+                        <input type="text" name="code" class="form-control form-control-sm cat-input" placeholder="MANAGE_CATEGORIES" required />
+                        <button type="submit" class="btn btn-sm btn-primary">@(isEn ? "Add Code" : "কোড যোগ")</button>
+                    </form>
+
+                    @if (Model.Users.Count > 0 && Model.Permissions.Count > 0)
+                    {
+                        <form asp-action="AssignPermissionToUser" method="post" class="p-3 mb-3 rounded-3" style="background-color: var(--surface-well); border: 1px solid var(--nav-border);">
+                            @Html.AntiForgeryToken()
+                            <div class="small fw-bold mb-2">@(isEn ? "Grant Permission to User" : "ইউজারকে পারমিশন দিন")</div>
+                            <div class="mb-2">
+                                <select name="targetUserId" class="form-select form-select-sm cat-input">
+                                    @foreach (var u in Model.Users)
+                                    {
+                                        <option value="@u.Id">@u.Label</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <select name="permissionId" class="form-select form-select-sm cat-input">
+                                    @foreach (var pm in Model.Permissions)
+                                    {
+                                        <option value="@pm.Id">@pm.Code</option>
+                                    }
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-success w-100">@(isEn ? "Grant Permission" : "পারমিশন দিন")</button>
+                        </form>
+                    }
+                }
+
+                <div class="table-responsive">
+                    <table class="cat-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>CODE</th>
+                                <th class="text-end">@(isEn ? "YOUR ACCESS" : "আপনার অ্যাক্সেস")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Permissions.Count > 0)
+                            {
+                                @foreach (var pm in Model.Permissions)
+                                {
+                                    <tr>
+                                        <td>@pm.Id</td>
+                                        <td class="fw-bold">@pm.Code</td>
+                                        <td class="text-end">
+                                            <span class="badge @(pm.IsAssignedToCurrentUser ? "bg-success" : "bg-secondary")">
+                                                @(pm.IsAssignedToCurrentUser ? (isEn ? "Allowed" : "অনুমোদিত") : (isEn ? "Not Granted" : "দেওয়া হয়নি"))
+                                            </span>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="3" class="text-center py-3 small" style="color: var(--text-muted);">
+                                        @(isEn ? "No permissions in SAMIR.PERMISSIONS yet." : "SAMIR.PERMISSIONS টেবিলে এখনো কোনো পারমিশন নেই।")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Category Modal -->
+<div class="modal fade" id="editCategoryModal" tabindex="-1" aria-labelledby="editCategoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background-color: var(--nav-bg); color: var(--text-main); border: 1px solid var(--nav-border); border-radius: 16px;">
+            <form asp-action="UpdateCategory" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header" style="border-bottom: 1px solid var(--nav-border);">
+                    <h5 class="modal-title fw-bold" id="editCategoryModalLabel">
+                        @(isEn ? "Update Category" : "ক্যাটাগরি আপডেট করুন")
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editCategoryId" name="id" />
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">@(isEn ? "Name (Bangla)" : "নাম (বাংলা)")</label>
+                        <input type="text" id="editCategoryNameBn" name="nameBn" class="form-control cat-input" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">@(isEn ? "Name (English)" : "নাম (ইংরেজি)")</label>
+                        <input type="text" id="editCategoryNameEn" name="nameEn" class="form-control cat-input" required />
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid var(--nav-border);">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        @(isEn ? "Cancel" : "বাতিল")
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        @(isEn ? "Save Changes" : "আপডেট সেভ করুন")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const modalEl = document.getElementById("editCategoryModal");
+        if (!modalEl) return;
+
+        modalEl.addEventListener("show.bs.modal", function (event) {
+            const btn = event.relatedTarget;
+            if (!btn) return;
+
+            document.getElementById("editCategoryId").value = btn.getAttribute("data-id") || "";
+            document.getElementById("editCategoryNameBn").value = btn.getAttribute("data-name-bn") || "";
+            document.getElementById("editCategoryNameEn").value = btn.getAttribute("data-name-en") || "";
+        });
+    });
+</script>

@@ -1,0 +1,743 @@
+﻿@model ARATDAR.Models.ProductsPageViewModel
+@using Microsoft.AspNetCore.Http
+@{
+    string lang = (Context.Session.GetString("Lang") ?? "BN").ToUpperInvariant();
+    bool isEn = lang == "EN";
+
+    ViewData["Title"] = isEn ? "Products Management" : "প্রোডাক্ট ম্যানেজমেন্ট";
+    var activeProduct = Model.Products.FirstOrDefault(p => p.Id == Model.SelectedProductId) ?? Model.Products.FirstOrDefault();
+    var units = Model.Units ?? new List<ARATDAR.Models.UnitItemViewModel>();
+}
+
+<style>
+    .prd-page {
+        font-family: 'Hind Siliguri', sans-serif;
+        color: var(--text-main);
+        padding: 24px 28px 44px;
+    }
+
+    .prd-panel {
+        background-color: var(--nav-bg);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--nav-shadow), var(--nav-inner-glow);
+        border-radius: 16px;
+        padding: 20px;
+    }
+
+    .prd-input {
+        background-color: var(--surface-well);
+        color: var(--text-main);
+        border: 1px solid var(--nav-border);
+        box-shadow: var(--well-shadow);
+        border-radius: 11px;
+        padding: 8px 12px;
+        font-size: 13.5px;
+    }
+
+    .prd-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+    }
+
+        .prd-table th {
+            text-align: left;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            padding: 10px 8px;
+            border-bottom: 1px solid var(--nav-border);
+        }
+
+        .prd-table td {
+            padding: 11px 8px;
+            border-bottom: 1px solid var(--nav-border);
+            color: var(--text-main);
+        }
+
+    .prd-row-active {
+        background-color: var(--accent-soft);
+    }
+
+    .prd-thumb {
+        width: 44px;
+        height: 44px;
+        object-fit: cover;
+        border-radius: 10px;
+        border: 1px solid var(--nav-border);
+        background-color: var(--surface-well);
+    }
+
+    .prd-gallery-card {
+        background-color: var(--surface-well);
+        border: 1px solid var(--nav-border);
+        border-radius: 12px;
+        padding: 10px;
+    }
+
+    .prd-gallery-img {
+        width: 100%;
+        height: 115px;
+        object-fit: cover;
+        border-radius: 8px;
+        margin-bottom: 8px;
+    }
+</style>
+
+<div class="prd-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h2 class="fw-bold mb-1">@(isEn ? "Products Management" : "প্রোডাক্ট ম্যানেজমেন্ট")</h2>
+            <div class="small" style="color: var(--text-muted);">
+                @(isEn
+                                ? "Add products, manage units, update price, stock, and status, and manage product images."
+                                : "নতুন প্রোডাক্ট যুক্ত করুন, ইউনিট ম্যানেজ করুন, মূল্য, স্টক ও স্ট্যাটাস আপডেট করুন এবং ছবি ম্যানেজ করুন।")
+            </div>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Admin" asp-action="Categories" class="btn btn-outline-primary">@(isEn ? "Categories & Permissions" : "ক্যাটাগরি ও পারমিশন")</a>
+            <a asp-controller="Admin" asp-action="Dashboard" class="btn btn-outline-secondary">@(isEn ? "Dashboard" : "ড্যাশবোর্ড")</a>
+            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-success">@(isEn ? "Home" : "হোম")</a>
+        </div>
+    </div>
+
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            @TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            @TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="row g-4">
+        <!-- নতুন প্রোডাক্ট তৈরির ফর্ম + ইউনিট ম্যানেজমেন্ট -->
+        <div class="col-lg-4">
+            <div class="prd-panel mb-4">
+                <h5 class="fw-bold mb-3">@(isEn ? "Add New Product" : "নতুন প্রোডাক্ট যুক্ত করুন")</h5>
+                <form asp-action="CreateProduct" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">@(isEn ? "Name (Bangla)" : "নাম (বাংলা)")</label>
+                        <input asp-for="NewProduct.NameBn" class="form-control prd-input" placeholder="@(isEn ? "e.g. নাজিরশাইল চাল" : "যেমন: নাজিরশাইল চাল")" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">@(isEn ? "Name (English)" : "নাম (ইংরেজি)")</label>
+                        <input asp-for="NewProduct.NameEn" class="form-control prd-input" placeholder="e.g. Nazirshail Rice" required />
+                    </div>
+
+                    <div class="mb-3" id="prdCategorySearchBox">
+                        <label class="form-label small fw-semibold">@(isEn ? "Category" : "ক্যাটাগরি")</label>
+                        <input type="text"
+                               id="prdCategoryFilterInput"
+                               class="form-control form-control-sm prd-input mb-2"
+                               placeholder="@(isEn ? "Type to search category..." : "ক্যাটাগরি খুঁজতে লিখুন...")"
+                               autocomplete="off" />
+
+                        <select id="NewProduct_CategoryId"
+                                name="NewProduct.CategoryId"
+                                class="form-select prd-input"
+                                required>
+                            <option value="">@(isEn ? "-- Select Category --" : "-- ক্যাটাগরি নির্বাচন করুন --")</option>
+                            @foreach (var item in Model.NewProduct.Categories)
+                            {
+                                bool isSelected = Model.NewProduct.CategoryId.ToString() == item.Value;
+                                <option value="@item.Value" selected="@isSelected">@item.Text</option>
+                            }
+                        </select>
+
+                        @if (Model.NewProduct.Categories.Count == 0)
+                        {
+                            <div class="form-text text-warning small">
+                                @(isEn ? "No categories found. Create one in Categories first." : "কোনো ক্যাটাগরি পাওয়া যায়নি। আগে ক্যাটাগরি তৈরি করুন।")
+                            </div>
+                        }
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">@(isEn ? "Unit (Per Price / Stock)" : "ইউনিট (মূল্য ও স্টকের একক)")</label>
+                        <select id="NewProduct_UnitId" name="NewProduct.UnitId" class="form-select prd-input">
+                            <option value="">@(isEn ? "-- Select Unit (e.g. kg, bosta) --" : "-- ইউনিট নির্বাচন করুন (যেমন: কেজি, বস্তা) --")</option>
+                            @foreach (var u in units)
+                            {
+                                string uLabel = isEn
+                                ? (string.IsNullOrWhiteSpace(u.NameEn) ? u.NameBn : u.NameEn)
+                                : (string.IsNullOrWhiteSpace(u.NameBn) ? u.NameEn : u.NameBn);
+                                bool isUnitSelected = Model.NewProduct.UnitId.HasValue && Model.NewProduct.UnitId.Value == u.Id;
+                                <option value="@u.Id" selected="@isUnitSelected">@uLabel (@u.NameEn / @u.NameBn)</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">@(isEn ? "Price (৳ / Unit)" : "মূল্য (৳ / ইউনিট)")</label>
+                            <input asp-for="NewProduct.Price" type="number" step="0.01" min="0" class="form-control prd-input" required />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-semibold">@(isEn ? "Stock (Units)" : "স্টক (ইউনিট)")</label>
+                            <input asp-for="NewProduct.Stock" type="number" min="0" class="form-control prd-input" required />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">@(isEn ? "Status" : "স্ট্যাটাস")</label>
+                        <select asp-for="NewProduct.IsActive" class="form-select prd-input">
+                            <option value="1">@(isEn ? "Active (1)" : "সক্রিয় (1)")</option>
+                            <option value="0">@(isEn ? "Inactive (0)" : "নিষ্ক্রিয় (0)")</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">@(isEn ? "Upload Image" : "ছবি আপলোড")</label>
+                        <input asp-for="NewProduct.ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp,.gif" class="form-control prd-input" />
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold">@(isEn ? "Or Image Path / URL" : "অথবা Image Path / URL")</label>
+                        <input asp-for="NewProduct.ImagePathOrUrl" class="form-control prd-input" placeholder="/uploads/products/sample.jpg" />
+                    </div>
+
+                    <button type="submit" class="auth-btn-login w-100 justify-content-center">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>@(isEn ? "Save Product" : "প্রোডাক্ট সেভ করুন")</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- ইউনিট ম্যানেজমেন্ট (SAMIR.UNITS) -->
+            <div class="prd-panel">
+                <h5 class="fw-bold mb-3">@(isEn ? "Units (SAMIR.UNITS)" : "ইউনিটসমূহ (SAMIR.UNITS)")</h5>
+
+                <form asp-action="CreateUnit" method="post" class="row g-2 align-items-end mb-3">
+                    @Html.AntiForgeryToken()
+                    <div class="col-sm-5">
+                        <label class="form-label small fw-semibold">@(isEn ? "Unit (Bangla)" : "ইউনিট (বাংলা)")</label>
+                        <input type="text" name="nameBn" class="form-control form-control-sm prd-input" placeholder="@(isEn ? "e.g. ৪০ কেজি বস্তা" : "যেমন: ৪০ কেজি বস্তা")" required />
+                    </div>
+                    <div class="col-sm-5">
+                        <label class="form-label small fw-semibold">@(isEn ? "Unit (English)" : "ইউনিট (ইংরেজি)")</label>
+                        <input type="text" name="nameEn" class="form-control form-control-sm prd-input" placeholder="e.g. 40kg bosta" required />
+                    </div>
+                    <div class="col-sm-2">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">@(isEn ? "Add" : "যোগ")</button>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="prd-table">
+                        <thead>
+                            <tr>
+                                <th>@(isEn ? "BANGLA" : "বাংলা")</th>
+                                <th>@(isEn ? "ENGLISH" : "ইংরেজি")</th>
+                                <th class="text-end">@(isEn ? "ACTION" : "অ্যাকশন")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (units.Count > 0)
+                            {
+                                @foreach (var u in units)
+                                {
+                                    <tr>
+                                        <td class="fw-semibold">@u.NameBn</td>
+                                        <td>@u.NameEn</td>
+                                        <td class="text-end">
+                                            <div class="d-inline-flex gap-1">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-primary btn-edit-unit"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#editUnitModal"
+                                                        data-id="@u.Id"
+                                                        data-name-bn="@u.NameBn"
+                                                        data-name-en="@u.NameEn">
+                                                    @(isEn ? "Update" : "আপডেট")
+                                                </button>
+                                                <form asp-action="DeleteUnit" method="post" class="d-inline"
+                                                      onsubmit="return confirm('@(isEn ? "Delete this unit?" : "এই ইউনিট ডিলিট করবেন?")');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="id" value="@u.Id" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">@(isEn ? "Delete" : "ডিলিট")</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="3" class="text-center py-2 small" style="color: var(--text-muted);">
+                                        @(isEn ? "No units added yet." : "এখনো কোনো ইউনিট যুক্ত করা হয়নি।")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- প্রোডাক্ট তালিকা এবং সিলেক্টেড প্রোডাক্টের Edit ও Images -->
+        <div class="col-lg-8">
+            <div class="prd-panel mb-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <h5 class="fw-bold mb-0">@(isEn ? $"All Products ({Model.Products.Count})" : $"সকল প্রোডাক্ট ({Model.Products.Count})")</h5>
+                    <span class="small" id="prdQueryCount" style="color: var(--text-muted);"></span>
+                </div>
+
+                <!-- Query Bar -->
+                <div class="p-3 mb-3 rounded-3" style="background-color: var(--surface-well); border: 1px solid var(--nav-border);">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold mb-1">@(isEn ? "PRODUCT" : "প্রোডাক্ট")</label>
+                            <input type="text" id="qProduct" class="form-control form-control-sm prd-input"
+                                   placeholder="@(isEn ? "Search product name..." : "প্রোডাক্টের নাম খুঁজুন...")" />
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold mb-1">@(isEn ? "CATEGORY" : "ক্যাটাগরি")</label>
+                            <select id="qCategory" class="form-select form-select-sm prd-input">
+                                <option value="">@(isEn ? "All Categories" : "সব ক্যাটাগরি")</option>
+                                @foreach (var cat in Model.NewProduct.Categories)
+                                {
+                                    <option value="@cat.Text">@cat.Text</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold mb-1">@(isEn ? "STATUS" : "স্ট্যাটাস")</label>
+                            <select id="qStatus" class="form-select form-select-sm prd-input">
+                                <option value="">@(isEn ? "All Status" : "সব স্ট্যাটাস")</option>
+                                <option value="1">@(isEn ? "Active" : "সক্রিয়")</option>
+                                <option value="0">@(isEn ? "Inactive" : "নিষ্ক্রিয়")</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">@(isEn ? "PRICE (Max ৳)" : "মূল্য (সর্বোচ্চ ৳)")</label>
+                            <input type="number" step="0.01" min="0" id="qMaxPrice" class="form-control form-control-sm prd-input"
+                                   placeholder="@(isEn ? "Any price" : "যেকোনো মূল্য")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">@(isEn ? "STOCK (Min)" : "স্টক (ন্যূনতম)")</label>
+                            <input type="number" min="0" id="qMinStock" class="form-control form-control-sm prd-input"
+                                   placeholder="@(isEn ? "Any stock" : "যেকোনো স্টক")" />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">@(isEn ? "MANAGE (Sort)" : "ম্যানেজ (সাজান)")</label>
+                            <select id="qManageSort" class="form-select form-select-sm prd-input">
+                                <option value="default">@(isEn ? "Default Order" : "ডিফল্ট ক্রম")</option>
+                                <option value="price-asc">@(isEn ? "Price: Low to High" : "মূল্য: কম থেকে বেশি")</option>
+                                <option value="price-desc">@(isEn ? "Price: High to Low" : "মূল্য: বেশি থেকে কম")</option>
+                                <option value="stock-desc">@(isEn ? "Stock: High to Low" : "স্টক: বেশি থেকে কম")</option>
+                                <option value="stock-asc">@(isEn ? "Stock: Low to High" : "স্টক: কম থেকে বেশি")</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-3 d-flex gap-1">
+                            <button type="button" id="btnApplyPrdQuery" class="btn btn-sm btn-success flex-fill">
+                                @(isEn ? "Query" : "খুঁজুন")
+                            </button>
+                            <button type="button" id="btnResetPrdQuery" class="btn btn-sm btn-outline-secondary">
+                                @(isEn ? "Reset" : "রিসেট")
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="prd-table">
+                        <thead>
+                            <tr>
+                                <th>@(isEn ? "IMAGE" : "ছবি")</th>
+                                <th>@(isEn ? "PRODUCT" : "প্রোডাক্ট")</th>
+                                <th>@(isEn ? "CATEGORY" : "ক্যাটাগরি")</th>
+                                <th>@(isEn ? "PRICE" : "মূল্য")</th>
+                                <th>@(isEn ? "STOCK" : "স্টক")</th>
+                                <th>@(isEn ? "STATUS" : "স্ট্যাটাস")</th>
+                                <th class="text-end">@(isEn ? "MANAGE" : "ম্যানেজ")</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsQueryBody">
+                            @if (Model.Products.Count > 0)
+                            {
+                                @foreach (var p in Model.Products)
+                                {
+                                    bool isSel = activeProduct != null && activeProduct.Id == p.Id;
+                                    string titleText = isEn ? p.NameEn : (string.IsNullOrWhiteSpace(p.NameBn) ? p.NameEn : p.NameBn);
+                                    string subText = isEn ? p.NameBn : p.NameEn;
+                                    string unitText = isEn
+                                    ? (string.IsNullOrWhiteSpace(p.UnitNameEn) ? p.UnitNameBn : p.UnitNameEn)
+                                    : (string.IsNullOrWhiteSpace(p.UnitNameBn) ? p.UnitNameEn : p.UnitNameBn);
+                                    string searchBlob = $"{p.NameBn} {p.NameEn} {unitText} {p.Id}".ToLowerInvariant();
+                                    <tr class="prd-data-row @(isSel ? "prd-row-active" : "")"
+                                        data-search="@searchBlob"
+                                        data-category="@p.CategoryName"
+                                        data-price="@p.Price.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-stock="@p.Stock"
+                                        data-status="@p.IsActive"
+                                        data-id="@p.Id">
+                                        <td>
+                                            @if (!string.IsNullOrWhiteSpace(p.PrimaryImagePath))
+                                            {
+                                                <img src="@p.PrimaryImagePath" alt="@titleText" class="prd-thumb" />
+                                            }
+                                            else
+                                            {
+                                                <div class="prd-thumb d-flex align-items-center justify-content-center small" style="color: var(--text-muted);">—</div>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold">@titleText</div>
+                                            <small style="color: var(--text-muted);">@subText • Clicks: @p.ClickCount</small>
+                                        </td>
+                                        <td>@p.CategoryName</td>
+                                        <td class="fw-semibold">&#2547;@p.Price.ToString("N0") / @unitText</td>
+                                        <td>@p.Stock @unitText</td>
+                                        <td>
+                                            <span class="badge @(p.IsActive == 1 ? "bg-success" : "bg-secondary")">
+                                                @(p.IsActive == 1 ? (isEn ? "Active" : "সক্রিয়") : (isEn ? "Inactive" : "নিষ্ক্রিয়"))
+                                            </span>
+                                        </td>
+                                        <td class="text-end">
+                                            <a asp-action="Products" asp-route-selectedProductId="@p.Id" class="btn btn-sm btn-outline-success">
+                                                @(isEn ? "Edit / Images" : "এডিট / ছবি")
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="7" class="text-center py-4 small" style="color: var(--text-muted);">
+                                        @(isEn ? "No products found in database." : "ডাটাবেসে কোনো প্রোডাক্ট পাওয়া যায়নি।")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            @if (activeProduct != null)
+            {
+                string activeUnitText = isEn
+                ? (string.IsNullOrWhiteSpace(activeProduct.UnitNameEn) ? activeProduct.UnitNameBn : activeProduct.UnitNameEn)
+                : (string.IsNullOrWhiteSpace(activeProduct.UnitNameBn) ? activeProduct.UnitNameEn : activeProduct.UnitNameBn);
+
+                <div class="prd-panel">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-3 gap-2" style="border-bottom: 1px solid var(--nav-border);">
+                        <div>
+                            <h5 class="fw-bold mb-1">
+                                @(isEn ? $"Manage Product: {activeProduct.NameEn} (#{activeProduct.Id})" : $"প্রোডাক্ট ম্যানেজ: {activeProduct.NameBn} (#{activeProduct.Id})")
+                            </h5>
+                            <small style="color: var(--text-muted);">
+                                @(isEn ? $"Category: {activeProduct.CategoryName} • Unit: {activeUnitText} • Clicks: {activeProduct.ClickCount}" : $"ক্যাটাগরি: {activeProduct.CategoryName} • ইউনিট: {activeUnitText} • ক্লিক: {activeProduct.ClickCount}")
+                            </small>
+                        </div>
+
+                        <form asp-action="DeleteProduct" method="post" onsubmit="return confirm('@(isEn ? "Delete this product and its images?" : "এই প্রোডাক্ট ও এর ছবিগুলো ডিলিট করবেন?")');">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@activeProduct.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                @(isEn ? "Delete" : "ডিলিট")
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- প্রোডাক্ট প্রাইস, স্টক ও স্ট্যাটাস আপডেট ফর্ম -->
+                    <form asp-action="UpdateProduct" method="post" class="row g-2 align-items-end mb-4 pb-3" style="border-bottom: 1px solid var(--nav-border);">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@activeProduct.Id" />
+
+                        <div class="col-sm-3">
+                            <label class="form-label small fw-semibold">@(isEn ? $"Price (৳ / {activeUnitText})" : $"মূল্য (৳ / {activeUnitText})")</label>
+                            <input type="number" step="0.01" min="0" name="price" value="@activeProduct.Price" class="form-control form-control-sm prd-input" />
+                        </div>
+                        <div class="col-sm-3">
+                            <label class="form-label small fw-semibold">@(isEn ? $"Stock ({activeUnitText})" : $"স্টক ({activeUnitText})")</label>
+                            <input type="number" min="0" name="stock" value="@activeProduct.Stock" class="form-control form-control-sm prd-input" />
+                        </div>
+                        <div class="col-sm-3">
+                            <label class="form-label small fw-semibold">@(isEn ? "Status" : "স্ট্যাটাস")</label>
+                            <select name="isActive" class="form-select form-select-sm prd-input">
+                                <option value="1" selected="@(activeProduct.IsActive == 1)">@(isEn ? "Active" : "সক্রিয়")</option>
+                                <option value="0" selected="@(activeProduct.IsActive == 0)">@(isEn ? "Inactive" : "নিষ্ক্রিয়")</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-3">
+                            <button type="submit" class="btn btn-sm btn-success w-100">
+                                @(isEn ? "Update Product" : "আপডেট করুন")
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- প্রোডাক্টে নতুন ছবি যুক্ত করার ফর্ম -->
+                    <h6 class="fw-bold mb-2">@(isEn ? "Product Images (SAMIR.PRODUCT_IMAGES)" : "প্রোডাক্টের ছবি (SAMIR.PRODUCT_IMAGES)")</h6>
+                    <form asp-action="AddProductImage" method="post" enctype="multipart/form-data" class="row g-2 align-items-end mb-3">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="productId" value="@activeProduct.Id" />
+
+                        <div class="col-md-4">
+                            <label class="form-label small">@(isEn ? "File" : "ফাইল")</label>
+                            <input type="file" name="imageFile" accept=".jpg,.jpeg,.png,.webp,.gif" class="form-control form-control-sm prd-input" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">@(isEn ? "Or Image Path / URL" : "অথবা Path / URL")</label>
+                            <input type="text" name="imagePathOrUrl" class="form-control form-control-sm prd-input" placeholder="/uploads/products/img.png" />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small">@(isEn ? "Primary" : "প্রাইমারি")</label>
+                            <select name="isPrimary" class="form-select form-select-sm prd-input">
+                                <option value="1">@(isEn ? "Yes" : "হ্যাঁ")</option>
+                                <option value="0">@(isEn ? "No" : "না")</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-sm btn-primary w-100">
+                                @(isEn ? "Add Image" : "ছবি যোগ")
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- ছবির গ্যালারি -->
+                    <div class="row g-3">
+                        @if (activeProduct.Images.Count > 0)
+                        {
+                            @foreach (var img in activeProduct.Images)
+                            {
+                                <div class="col-sm-6 col-md-4">
+                                    <div class="prd-gallery-card">
+                                        <img src="@img.ImagePath" alt="Product Image" class="prd-gallery-img" />
+                                        <div class="d-flex justify-content-between align-items-center gap-1">
+                                            @if (img.IsPrimary == 1)
+                                            {
+                                                <span class="badge bg-success">@(isEn ? "Primary" : "প্রাইমারি")</span>
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="SetPrimaryProductImage" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="productId" value="@activeProduct.Id" />
+                                                    <input type="hidden" name="imageId" value="@img.Id" />
+                                                    <button type="submit" class="btn btn-xs btn-sm btn-outline-light">
+                                                        @(isEn ? "Set Primary" : "প্রাইমারি করুন")
+                                                    </button>
+                                                </form>
+                                            }
+                                            <small class="text-truncate" style="color: var(--text-muted); max-width: 110px;" title="@img.ImagePath">@img.ImagePath</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="col-12 small" style="color: var(--text-muted);">
+                                @(isEn ? "No images attached to this product yet." : "এই প্রোডাক্টে এখনো কোনো ছবি যুক্ত করা হয়নি।")
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Edit Unit Modal -->
+<div class="modal fade" id="editUnitModal" tabindex="-1" aria-labelledby="editUnitModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content" style="background-color: var(--nav-bg); color: var(--text-main); border: 1px solid var(--nav-border); border-radius: 16px;">
+            <form asp-action="UpdateUnit" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header" style="border-bottom: 1px solid var(--nav-border);">
+                    <h5 class="modal-title fw-bold" id="editUnitModalLabel">
+                        @(isEn ? "Update Unit" : "ইউনিট আপডেট করুন")
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="editUnitId" name="id" />
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">@(isEn ? "Unit (Bangla)" : "ইউনিট (বাংলা)")</label>
+                        <input type="text" id="editUnitNameBn" name="nameBn" class="form-control prd-input" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">@(isEn ? "Unit (English)" : "ইউনিট (ইংরেজি)")</label>
+                        <input type="text" id="editUnitNameEn" name="nameEn" class="form-control prd-input" required />
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid var(--nav-border);">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        @(isEn ? "Cancel" : "বাতিল")
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        @(isEn ? "Save Changes" : "আপডেট সেভ করুন")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        // Searchable Category Dropdown for Add New Product
+        const catFilterInput = document.getElementById('prdCategoryFilterInput');
+        const catSelectEl = document.getElementById('NewProduct_CategoryId');
+        if (catFilterInput && catSelectEl) {
+            const allCatOptions = Array.from(catSelectEl.options).map(opt => ({
+                value: opt.value,
+                text: opt.text,
+                isPlaceholder: opt.value === ''
+            }));
+
+            catFilterInput.addEventListener('input', function () {
+                const query = this.value.trim().toLowerCase();
+                const currentValue = catSelectEl.value;
+
+                catSelectEl.innerHTML = '';
+
+                const matched = allCatOptions.filter(opt => {
+                    if (opt.isPlaceholder) return true;
+                    return opt.text.toLowerCase().includes(query);
+                });
+
+                matched.forEach(opt => {
+                    const optionEl = document.createElement('option');
+                    optionEl.value = opt.value;
+                    optionEl.textContent = opt.text;
+                    if (opt.value === currentValue) {
+                        optionEl.selected = true;
+                    }
+                    catSelectEl.appendChild(optionEl);
+                });
+
+                if (!currentValue && query) {
+                    const firstReal = Array.from(catSelectEl.options).find(o => o.value !== '');
+                    if (firstReal) firstReal.selected = true;
+                }
+            });
+        }
+
+        // Edit Unit Modal population
+        const editUnitModalEl = document.getElementById('editUnitModal');
+        if (editUnitModalEl) {
+            editUnitModalEl.addEventListener('show.bs.modal', function (event) {
+                const btn = event.relatedTarget;
+                if (!btn) return;
+
+                document.getElementById('editUnitId').value = btn.getAttribute('data-id') || '';
+                document.getElementById('editUnitNameBn').value = btn.getAttribute('data-name-bn') || '';
+                document.getElementById('editUnitNameEn').value = btn.getAttribute('data-name-en') || '';
+            });
+        }
+
+        // Table Query & Sort
+        const qProduct = document.getElementById('qProduct');
+        const qCategory = document.getElementById('qCategory');
+        const qStatus = document.getElementById('qStatus');
+        const qMaxPrice = document.getElementById('qMaxPrice');
+        const qMinStock = document.getElementById('qMinStock');
+        const qManageSort = document.getElementById('qManageSort');
+        const btnApply = document.getElementById('btnApplyPrdQuery');
+        const btnReset = document.getElementById('btnResetPrdQuery');
+        const tbody = document.getElementById('productsQueryBody');
+        const countLabel = document.getElementById('prdQueryCount');
+
+        if (!tbody) return;
+
+        const rows = Array.from(tbody.querySelectorAll('tr.prd-data-row'));
+        const isEn = @(isEn ? "true" : "false");
+
+        function runQuery() {
+            const term = (qProduct?.value || '').trim().toLowerCase();
+            const cat = (qCategory?.value || '').trim();
+            const status = (qStatus?.value || '').trim();
+            const maxPrice = qMaxPrice?.value !== '' ? parseFloat(qMaxPrice.value) : null;
+            const minStock = qMinStock?.value !== '' ? parseInt(qMinStock.value, 10) : null;
+            const sortMode = qManageSort?.value || 'default';
+
+            let visibleCount = 0;
+
+            rows.forEach(row => {
+                const rSearch = (row.dataset.search || '').toLowerCase();
+                const rCat = (row.dataset.category || '').trim();
+                const rPrice = parseFloat(row.dataset.price || '0');
+                const rStock = parseInt(row.dataset.stock || '0', 10);
+                const rStatus = (row.dataset.status || '').trim();
+
+                let match = true;
+                if (term && !rSearch.includes(term)) match = false;
+                if (cat && rCat !== cat) match = false;
+                if (status && rStatus !== status) match = false;
+                if (maxPrice !== null && !Number.isNaN(maxPrice) && rPrice > maxPrice) match = false;
+                if (minStock !== null && !Number.isNaN(minStock) && rStock < minStock) match = false;
+
+                row.style.display = match ? '' : 'none';
+                if (match) visibleCount++;
+            });
+
+            const sorted = [...rows].sort((a, b) => {
+                const priceA = parseFloat(a.dataset.price || '0');
+                const priceB = parseFloat(b.dataset.price || '0');
+                const stockA = parseInt(a.dataset.stock || '0', 10);
+                const stockB = parseInt(b.dataset.stock || '0', 10);
+                const idA = parseInt(a.dataset.id || '0', 10);
+                const idB = parseInt(b.dataset.id || '0', 10);
+
+                switch (sortMode) {
+                    case 'price-asc': return priceA - priceB;
+                    case 'price-desc': return priceB - priceA;
+                    case 'stock-desc': return stockB - stockA;
+                    case 'stock-asc': return stockA - stockB;
+                    default: return idB - idA;
+                }
+            });
+
+            sorted.forEach(r => tbody.appendChild(r));
+
+            if (countLabel) {
+                countLabel.textContent = isEn
+                    ? `Showing ${visibleCount} of ${rows.length}`
+                    : `${rows.length}টির মধ্যে ${visibleCount}টি দেখানো হচ্ছে`;
+            }
+        }
+
+        [qProduct, qCategory, qStatus, qMaxPrice, qMinStock, qManageSort].forEach(el => {
+            if (el) {
+                el.addEventListener('input', runQuery);
+                el.addEventListener('change', runQuery);
+            }
+        });
+
+        if (btnApply) btnApply.addEventListener('click', runQuery);
+
+        if (btnReset) {
+            btnReset.addEventListener('click', function () {
+                if (qProduct) qProduct.value = '';
+                if (qCategory) qCategory.value = '';
+                if (qStatus) qStatus.value = '';
+                if (qMaxPrice) qMaxPrice.value = '';
+                if (qMinStock) qMinStock.value = '';
+                if (qManageSort) qManageSort.value = 'default';
+                runQuery();
+            });
+        }
+
+        runQuery();
+    })();
+</script>

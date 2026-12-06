@@ -1,0 +1,212 @@
+﻿@model ARATDAR.Models.LoginViewModel
+@using Microsoft.AspNetCore.Http
+
+@{
+    string currentLang = Context.Session.GetString("Lang") ?? "BN";
+    string requestedRole = ViewBag.RequestedRole as string ?? "";
+    bool isStaffLogin = requestedRole == "STAFF";
+
+    ViewData["Title"] = currentLang == "BN" ? "লগইন" : "Login";
+}
+
+<style>
+    .auth-wrapper {
+        min-height: calc(100vh - 95px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 14px;
+        font-family: 'Hind Siliguri', sans-serif;
+    }
+
+    .auth-card {
+        width: 100%;
+        max-width: 440px;
+        background-color: var(--nav-bg, rgba(25, 34, 29, 0.92));
+        border: 1px solid var(--nav-border, rgba(244, 239, 230, 0.1));
+        box-shadow: var(--nav-shadow, 0 14px 36px rgba(0, 0, 0, 0.35)), var(--nav-inner-glow, inset 0 1px 0 rgba(255, 255, 255, 0.08));
+        border-radius: 22px;
+        padding: 32px 28px;
+        backdrop-filter: blur(16px);
+    }
+
+    .auth-header {
+        text-align: center;
+        margin-bottom: 24px;
+    }
+
+    .auth-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: var(--accent-soft, rgba(88, 207, 152, 0.14));
+        color: var(--accent-solid, #58cf98);
+        padding: 5px 13px;
+        border-radius: 999px;
+        font-size: 12.5px;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .auth-title {
+        color: var(--text-main, #f4f1ea);
+        font-size: 26px;
+        font-weight: 700;
+        margin: 0 0 4px 0;
+    }
+
+    .auth-subtitle {
+        color: var(--text-muted, #9aa79e);
+        font-size: 14px;
+        margin: 0;
+    }
+
+    .creamy-field {
+        margin-bottom: 16px;
+    }
+
+    .creamy-label {
+        display: block;
+        color: var(--text-main, #f4f1ea);
+        font-size: 13.5px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .creamy-input-group {
+        display: flex;
+        align-items: center;
+        background-color: var(--surface-well, #141c17);
+        border: 1px solid var(--nav-border, rgba(244, 239, 230, 0.1));
+        box-shadow: var(--well-shadow, inset 0 2px 5px rgba(0, 0, 0, 0.3));
+        border-radius: 13px;
+        height: 45px;
+        padding: 0 14px;
+        transition: all 0.22s ease;
+    }
+
+        .creamy-input-group:focus-within {
+            border-color: var(--accent-solid, #58cf98);
+            box-shadow: 0 0 0 3.5px var(--accent-soft, rgba(88, 207, 152, 0.15));
+        }
+
+        .creamy-input-group i {
+            color: var(--text-muted, #9aa79e);
+            margin-right: 10px;
+            font-size: 14px;
+        }
+
+    .creamy-input {
+        flex: 1;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: var(--text-main, #f4f1ea);
+        font-size: 14.5px;
+    }
+
+    .creamy-submit-btn {
+        width: 100%;
+        height: 46px;
+        margin-top: 8px;
+        border: none;
+        border-radius: 14px;
+        background: var(--accent-cream-mint, linear-gradient(145deg, #68d8a4 0%, #48be88 100%));
+        color: var(--text-on-accent, #0f2117);
+        font-size: 15.5px;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow: var(--accent-glow, 0 4px 14px rgba(88, 207, 152, 0.28));
+        transition: transform 0.2s ease, filter 0.2s ease;
+    }
+
+        .creamy-submit-btn:hover {
+            transform: translateY(-1.5px);
+            filter: brightness(1.05);
+        }
+
+    .auth-footer {
+        text-align: center;
+        margin-top: 20px;
+        padding-top: 16px;
+        border-top: 1px solid var(--nav-border, rgba(244, 239, 230, 0.09));
+        color: var(--text-muted, #9aa79e);
+        font-size: 14px;
+    }
+
+        .auth-footer a {
+            color: var(--accent-solid, #58cf98);
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+            .auth-footer a:hover {
+                text-decoration: underline;
+            }
+
+    .validation-summary-errors ul {
+        list-style: none;
+        padding: 10px 14px;
+        margin: 0 0 16px 0;
+        border-radius: 12px;
+        background: rgba(248, 113, 113, 0.14);
+        border: 1px solid rgba(248, 113, 113, 0.35);
+        color: #fca5a5;
+        font-size: 13.5px;
+    }
+</style>
+
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <span class="auth-badge">
+                <i class="fa-solid @(isStaffLogin ? "fa-user-shield" : "fa-bag-shopping")"></i>
+                @(isStaffLogin
+                                ? (currentLang == "BN" ? "স্টাফ / অ্যাডমিন পোর্টাল" : "Staff / Admin Portal")
+                                : (currentLang == "BN" ? "ক্রেতা অ্যাকাউন্ট" : "Buyer Account"))
+            </span>
+            <h2 class="auth-title">@(currentLang == "BN" ? "স্বাগতম আড়তদারে" : "Welcome Back")</h2>
+            <p class="auth-subtitle">
+                @(currentLang == "BN" ? "আপনার ইমেইল বা মোবাইল নম্বর দিয়ে লগইন করুন" : "Sign in with your email or phone number")
+            </p>
+        </div>
+
+        <form asp-controller="Account" asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly"></div>
+
+            <div class="creamy-field">
+                <label class="creamy-label">@(currentLang == "BN" ? "ইমেইল বা মোবাইল নম্বর" : "Email or Phone")</label>
+                <div class="creamy-input-group">
+                    <i class="fa-regular fa-envelope"></i>
+                    <input asp-for="LoginId" class="creamy-input" placeholder="example@email.com / 017XXXXXXXX" />
+                </div>
+                <span asp-validation-for="LoginId" class="text-danger small"></span>
+            </div>
+
+            <div class="creamy-field">
+                <label class="creamy-label">@(currentLang == "BN" ? "পাসওয়ার্ড" : "Password")</label>
+                <div class="creamy-input-group">
+                    <i class="fa-solid fa-lock"></i>
+                    <input asp-for="Password" type="password" class="creamy-input" placeholder="••••••••" />
+                </div>
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="creamy-submit-btn">
+                <i class="fa-solid fa-right-to-bracket me-1"></i>
+                @(currentLang == "BN" ? "লগইন করুন" : "Login")
+            </button>
+        </form>
+
+        @if (!isStaffLogin)
+        {
+            <div class="auth-footer">
+                @(currentLang == "BN" ? "নতুন ক্রেতা?" : "New customer?")
+                <a asp-controller="Account" asp-action="Register">
+                    @(currentLang == "BN" ? "নতুন অ্যাকাউন্ট খুলুন" : "Create an account")
+                </a>
+            </div>
+        }
+    </div>
+</div>
